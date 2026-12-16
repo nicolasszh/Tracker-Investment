@@ -256,6 +256,35 @@ button{cursor:pointer}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .view{display:none} .view.on{display:block}
 
+/* Saisie (étape 2) */
+.fab{position:fixed;right:18px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:35;width:58px;height:58px;border-radius:50%;border:0;
+  background:var(--accent);color:var(--accent-text);box-shadow:0 6px 20px rgba(0,0,0,.25);display:none;place-items:center}
+.fab.show{display:grid}
+.fab svg{width:26px;height:26px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round}
+.fsheet .seg{display:flex;width:100%}
+.fsheet .seg button{flex:1;padding:9px 6px;font-size:14px}
+.fsheet .lbl{display:block;font-size:13px;color:var(--muted);margin:14px 4px 6px}
+.fsheet select,.fsheet input.in{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:16px;outline:none;color:var(--text);-webkit-appearance:none;appearance:none}
+.fsheet select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 20px) 55%,calc(100% - 14px) 55%;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px}
+.fsheet input.in:focus,.fsheet select:focus{border-color:var(--text)}
+.fsheet input.in.bad{border-color:var(--down)}
+.fsheet .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fsheet .hint{font-size:12.5px;color:var(--muted);margin:6px 4px 0;line-height:1.4}
+.fsheet .hint.warn{color:var(--warn)}
+.fsheet .newbox{background:var(--card);border-radius:16px;padding:4px 14px 14px;margin-top:12px;box-shadow:var(--shadow)}
+.fsheet .newbox .lbl{margin-left:0}
+.fsheet .preview{display:flex;justify-content:space-between;align-items:baseline;background:var(--card);border-radius:16px;padding:14px 16px;margin:18px 0 6px;box-shadow:var(--shadow)}
+.fsheet .preview .v{font-size:24px;font-weight:700;letter-spacing:-.02em}
+.fsheet .preview .k{font-size:13px;color:var(--muted)}
+.fsheet .pin{font-size:28px;letter-spacing:.5em;text-align:center}
+.snack{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);z-index:72;
+  background:var(--accent);color:var(--accent-text);padding:10px 10px 10px 16px;border-radius:14px;font-size:14px;display:flex;gap:14px;align-items:center;
+  opacity:0;pointer-events:none;transition:.25s;max-width:92vw}
+.snack.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
+.snack button{border:0;background:transparent;color:var(--accent-text);font-weight:700;text-decoration:underline;padding:6px 8px;font-size:14px;flex:none}
+@media (min-width:1024px){ .fab{bottom:32px;right:40px} .snack{bottom:28px} }
+
 /* Tableaux (desktop) */
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
 .tbl th{font-size:11.5px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);text-align:right;padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -363,6 +392,10 @@ button{cursor:pointer}
   </div>
 </nav>
 
+<button class="fab" id="fab" aria-label="Nouvelle saisie"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<div class="sheet fsheet" id="fsheet"><div class="grab"></div><div class="wrap" style="max-width:560px;padding:0 20px" id="fbody"></div></div>
+<div class="snack" id="snack"><span id="snack-t"></span><button id="snack-b">Annuler</button></div>
+
 <!-- Réglages -->
 <div class="sheet-bg" id="sheet-bg"></div>
 <div class="sheet" id="sheet">
@@ -378,6 +411,7 @@ button{cursor:pointer}
     <label class="field"><span>Clé de connexion</span><input id="s-key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <div class="err" id="s-err"></div>
     <button class="btn" id="s-save">Enregistrer et actualiser</button>
+    <button class="btn ghost" id="s-undo">Annuler la dernière saisie</button>
     <button class="btn ghost" id="s-close">Fermer</button>
     <button class="btn danger" id="s-reset">Se déconnecter</button>
     <div class="help" style="text-align:center;margin-top:10px" id="s-version"></div>
@@ -411,7 +445,7 @@ button{cursor:pointer}
 <script>
 (function(){
 "use strict";
-var APP_VERSION = '1.9';
+var APP_VERSION = '2.0';
 
 // ------------------------------------------------------------------ stockage
 var LS = {
@@ -991,9 +1025,11 @@ function render(){
   $('banner').innerHTML = offline ? '<div class="banner">Connexion impossible : affichage des dernières données reçues.</div>' : '';
   if(!M){
     $('v-' + prefs.tab).innerHTML = loading ? '<div class="card empty">Chargement…</div>' : '';
+    $('fab').classList.remove('show');
     return;
   }
   ({pos:renderPos, tx:renderTx, div:renderDiv, evo:renderEvo})[prefs.tab]();
+  $('fab').classList.toggle('show', prefs.tab !== 'evo');
 }
 
 // ------------------------------------------------------------------ données
@@ -1072,9 +1108,9 @@ function openSheet(){
   $('s-url').value = cfg && cfg.url || ''; $('s-key').value = cfg && cfg.key || ''; $('s-err').textContent = '';
   $('sheet-bg').classList.add('show'); $('sheet').classList.add('show');
 }
-function closeSheet(){ $('sheet-bg').classList.remove('show'); $('sheet').classList.remove('show'); }
-$('b-settings').onclick = openSheet; $('sheet-bg').onclick = closeSheet; $('s-close').onclick = closeSheet;
-document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeSheet(); });
+function closeSheet(){ $('sheet').classList.remove('show'); if(!$('fsheet').classList.contains('show')) $('sheet-bg').classList.remove('show'); }
+$('b-settings').onclick = openSheet; $('sheet-bg').onclick = function(){ closeSheet(); closeF(); }; $('s-close').onclick = closeSheet;
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ closeSheet(); closeF(); } });
 $('s-hide').onchange = function(){ prefs.hide = this.checked; savePrefs(); render(); };
 $('s-group').onchange = function(){ prefs.group = this.checked; savePrefs(); render(); };
 $('s-tile').onchange = function(){ prefs.logoTile = this.checked; savePrefs(); applyTheme(); };
@@ -1143,7 +1179,7 @@ function demo(){
     var m = q * prix * (taux || 1) + (type === 'Vente' ? -frais : frais);
     return {date:off(days), compte:compte, type:type, ticker:ticker, nom:nom, devise:devise, qty:q, prix:prix, taux:taux, frais:frais, montant:+m.toFixed(2)};
   };
-  return {ok:true, version:2, positions:positions,
+  return {ok:true, version:3, canWrite:true, positions:positions,
     av:{supports:[{support:'ETC or physique', valeur:2140.50, verse:2000, rachete:0}], fraisEntree:0},
     dividendes:[
       {date:off(15), compte:'PEA', ticker:'AI', nom:'', montant:3.36, devise:'EUR', qty:null},
@@ -1163,6 +1199,268 @@ function demo(){
     ],
     evolution:evo, frais:{PEA:38.20, CTO:21.70}};
 }
+
+// ------------------------------------------------------------------ saisie depuis l'app (étape 2)
+var PIN = null, pinT = null, F = null, sending = false, snackT;
+var CATS = ['ETF', 'Action', 'Crypto', 'Or', 'Obligation', 'Fonds', 'Autre'];
+var ERR = {
+  cle: 'Clé refusée : vérifie-la dans les réglages.',
+  pas_de_code: 'Aucun code de saisie n\'est défini. Dans ton Google Sheets : menu 📱 Mon app > Définir / changer mon code de saisie.',
+  bloque: 'Trop de codes faux : la saisie est bloquée 15 minutes.',
+  occupe: 'Le script est occupé, réessaie dans quelques secondes.',
+  rien: 'Il n\'y a aucune saisie à annuler.',
+  modifie: 'La ligne a été modifiée dans le Sheets depuis : annulation impossible, corrige-la directement dans le Sheets.',
+  requete: 'Requête invalide.', action: 'Action inconnue : le script n\'est peut-être pas à jour.'
+};
+var CHAMPS = {compte:'le compte', type:'le type', ticker:'le ticker', devise:'la devise', date:'la date', quantite:'la quantité',
+  prix:'le prix', frais:'les frais', taux:'le taux de change', montant:'le montant', titre:'le titre (introuvable sur ce compte : impossible de le vendre)'};
+
+function rememberPin(p){ PIN = p; clearTimeout(pinT); pinT = setTimeout(function(){ PIN = null; }, 120000); }
+function num(v){ var t = String(v == null ? '' : v).trim().replace(/[\s  ]/g, '').replace(',', '.'); return t === '' ? NaN : Number(t); }
+function canWrite(){ return cfg && (cfg.demo || (DATA && DATA.canWrite)); }
+
+function snack(msg, undo){
+  $('snack-t').textContent = msg; $('snack-b').style.display = undo ? '' : 'none';
+  $('snack').classList.add('show'); clearTimeout(snackT); snackT = setTimeout(function(){ $('snack').classList.remove('show'); }, undo ? 9000 : 3000);
+}
+$('snack-b').onclick = function(){ $('snack').classList.remove('show'); doUndo(); };
+
+function post(action, data, pin){
+  if(cfg.demo) return new Promise(function(res){ setTimeout(function(){ res({ok:true, demo:true, resume: action === 'undo' ? 'dernière saisie' : (data.nom || data.ticker), annule:'dernière saisie (démo)'}); }, 400); });
+  return fetch(cfg.url, {method:'POST', body: JSON.stringify({key:cfg.key, pin:pin, action:action, data:data || {}}), redirect:'follow'})
+    .then(function(r){ return r.json(); });
+}
+function errText(j){
+  if(!j) return 'Connexion impossible.';
+  if(j.error === 'code') return 'Code incorrect' + (isN(j.restants) ? ' (' + j.restants + ' essai' + (j.restants > 1 ? 's' : '') + ' restant' + (j.restants > 1 ? 's' : '') + ')' : '') + '.';
+  if(j.error === 'champ') return 'Vérifie ' + (CHAMPS[j.champ] || j.champ) + '.';
+  if(j.error === 'script') return 'Erreur du script : ' + (j.message || '');
+  return ERR[j.error] || ('Erreur : ' + j.error);
+}
+
+function positionsDe(compte, vente){
+  return (DATA.positions || []).filter(function(p){ return p.compte === compte && (!vente || (p.qty || 0) > 1e-9); })
+    .sort(function(a, b){ return (b.qty > 0) - (a.qty > 0) || a.nom.localeCompare(b.nom, 'fr'); });
+}
+function findPos(compte, ticker){ return (DATA.positions || []).filter(function(p){ return p.compte === compte && p.ticker === ticker; })[0] || null; }
+
+function openForm(kind){
+  if(!M) return;
+  if(!canWrite()){
+    $('fbody').innerHTML = '<h2>Saisie depuis l\'app</h2><div class="help" style="font-size:15px">Pour saisir depuis l\'app, il reste deux réglages à faire une seule fois :<ol>' +
+      '<li>mettre à jour le script Google avec le nouveau <b>Code.gs</b>, puis publier une nouvelle version du déploiement ;</li>' +
+      '<li>dans ton Google Sheets, menu <b>📱 Mon app &gt; Définir / changer mon code de saisie</b>.</li></ol>Ensuite, actualise l\'app.</div>' +
+      '<button class="btn ghost" data-f-close>Fermer</button>';
+    showF(); return;
+  }
+  var today = iso(new Date());
+  F = {kind:kind, step:'form', type:'Achat', compte:'PEA', sel:'', nom:'', ticker:'', tg:'', cat:'Action', devise:'EUR', date:today,
+    qty:'', prix:'', taux:'', frais:'', montant:'', dqty:'', err:''};
+  if(prefs.filter === 'CTO') F.compte = 'CTO';
+  var l = positionsDe(F.compte, kind === 'div');
+  if(kind === 'div' && l[0]) pickTitre(l[0].ticker);
+  renderForm(); showF();
+}
+function showF(){ $('sheet-bg').classList.add('show'); $('fsheet').classList.add('show'); }
+function closeF(){ $('fsheet').classList.remove('show'); if(!$('sheet').classList.contains('show')) $('sheet-bg').classList.remove('show'); F = null; }
+
+function pickTitre(t){
+  F.sel = t;
+  if(t && t !== '__new'){
+    var p = findPos(F.compte, t);
+    if(p){ F.nom = p.nom; F.ticker = p.ticker; F.devise = p.devise || 'EUR'; F.tg = p.tickerGoogle || ''; }
+  } else if(t === '__new'){ F.nom = ''; F.ticker = ''; F.tg = ''; F.devise = 'EUR'; F.cat = 'Action'; }
+  if(t === '__new_keep') F.sel = '__new';
+  F.taux = F.devise !== 'EUR' && M.fx[F.devise] ? String(+M.fx[F.devise].toFixed(6)).replace('.', ',') : '';
+}
+function tauxNorm(){
+  if(F.devise === 'EUR') return {v:1};
+  var v = num(F.taux), ref = M.fx[F.devise];
+  if(!(v > 0)) return {v:NaN};
+  if(ref && Math.abs(1 / v - ref) < Math.abs(v - ref)) return {v:1 / v, inv:true, brut:v};
+  return {v:v};
+}
+function calc(){
+  var t = tauxNorm();
+  if(F.kind === 'div'){
+    var p = findPos(F.compte, F.ticker), q = num(F.dqty); if(!(q > 0)) q = p ? p.qty || 0 : 0;
+    var rate = F.devise === 'EUR' ? 1 : (M.fx[F.devise] || NaN);
+    return {total: num(F.montant) * q * rate, q:q, t:t};
+  }
+  var base = num(F.qty) * num(F.prix) * t.v, fr = num(F.frais); if(!isFinite(fr)) fr = 0;
+  return {total: F.type === 'Vente' ? base - fr : base + fr, t:t};
+}
+
+function seg(name, opts, cur){
+  return '<div class="seg">' + opts.map(function(o){ return '<button type="button" data-f-' + name + '="' + o[0] + '" class="' + (cur === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>';
+}
+function inp(name, val, ph, mode, cls){
+  return '<input class="in ' + (cls || '') + '" data-f-in="' + name + '" value="' + esc(val) + '" placeholder="' + esc(ph || '') + '"' +
+    (mode === 'date' ? ' type="date"' : ' type="text"') + (mode === 'dec' ? ' inputmode="decimal"' : '') + ' autocomplete="off" autocapitalize="' + (mode === 'up' ? 'characters' : 'off') + '" spellcheck="false">';
+}
+
+function renderForm(){
+  if(!F) return;
+  var h = '';
+  if(F.step === 'pin'){
+    h += '<h2>Code de saisie</h2><div class="help" style="font-size:15px;margin-bottom:8px">' + esc(F.resume) + '</div>' +
+      '<input class="in pin" id="f-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••">' +
+      '<div class="err" id="f-err">' + esc(F.err) + '</div>' +
+      '<button class="btn" id="f-send">Valider</button><button class="btn ghost" data-f-back>Retour</button>';
+    $('fbody').innerHTML = h; setTimeout(function(){ var x = $('f-pin'); if(x) x.focus(); }, 60); return;
+  }
+  var isDiv = F.kind === 'div', vente = F.type === 'Vente';
+  h += '<h2>' + (isDiv ? 'Nouveau dividende' : 'Nouvelle transaction') + '</h2>';
+  if(!isDiv) h += seg('type', [['Achat','Achat'],['Vente','Vente']], F.type) + '<div style="height:10px"></div>';
+  h += seg('compte', [['PEA','PEA'],['CTO','CTO']], F.compte);
+
+  var list = positionsDe(F.compte, vente || isDiv);
+  h += '<label class="lbl">Titre</label><select data-f-sel><option value="">Choisir…</option>' +
+    list.map(function(p){ return '<option value="' + esc(p.ticker) + '"' + (F.sel === p.ticker ? ' selected' : '') + '>' + esc(p.nom) + ' · ' + esc(p.ticker) + ((p.qty || 0) > 1e-9 ? '' : ' (soldé)') + '</option>'; }).join('') +
+    (!vente && !isDiv ? '<option value="__new"' + (F.sel === '__new' ? ' selected' : '') + '>＋ Nouveau titre…</option>' : '') + '</select>';
+  var pos = F.sel && F.sel !== '__new' ? findPos(F.compte, F.sel) : null;
+  if(pos && (pos.qty || 0) > 1e-9) h += '<div class="hint">Tu détiens ' + qty(pos.qty) + ' · PRU ' + cur(pos.pru, 'EUR') + '</div>';
+
+  if(F.sel === '__new'){
+    h += '<div class="newbox"><label class="lbl">Nom</label>' + inp('nom', F.nom, 'ex. Air Liquide') +
+      '<div class="two"><div><label class="lbl">Ticker</label>' + inp('ticker', F.ticker, 'ex. AI', 'up') + '</div>' +
+      '<div><label class="lbl">Ticker Google</label>' + inp('tg', F.tg, 'ex. EPA:AI', 'up') + '</div></div>' +
+      '<div class="hint">Ticker Google : sur google.com/finance, l\'adresse finit par « AI:EPA » → écris EPA:AI. Facultatif, mais nécessaire pour le cours automatique.</div>' +
+      '<label class="lbl">Catégorie</label><select data-f-cat>' + CATS.map(function(c){ return '<option' + (F.cat === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>' +
+      '<label class="lbl">Devise de cotation</label>' + seg('devise', [['EUR','€'],['USD','$'],['GBP','£'],['CHF','CHF']], F.devise) + '</div>';
+  }
+
+  var sym = SYM[F.devise] || F.devise;
+  if(isDiv){
+    h += '<div class="two"><div><label class="lbl">Date de paiement</label>' + inp('date', F.date, '', 'date') + '</div>' +
+      '<div><label class="lbl">Montant par action (' + sym + ')</label>' + inp('montant', F.montant, '0,00', 'dec') + '</div></div>' +
+      '<label class="lbl">Quantité</label>' + inp('dqty', F.dqty, pos ? 'vide = ' + qty(pos.qty) + ' (détenue)' : 'quantité', 'dec') +
+      '<div class="hint">Montant brut par action, tel qu\'annoncé. Une date future = dividende à venir.</div>';
+  } else {
+    h += '<label class="lbl">Date de l\'ordre</label>' + inp('date', F.date, '', 'date') +
+      '<div class="two"><div><label class="lbl">Quantité</label>' + inp('qty', F.qty, '0', 'dec') + '</div>' +
+      '<div><label class="lbl">Prix unitaire (' + sym + ')</label>' + inp('prix', F.prix, '0,00', 'dec') + '</div></div>';
+    if(F.devise !== 'EUR') h += '<label class="lbl">Taux de change ' + F.devise + ' → € (avis d\'opéré)</label>' + inp('taux', F.taux, '0,0000', 'dec') + '<div class="hint" id="f-taux-h"></div>';
+    h += '<label class="lbl">Frais totaux (€)</label>' + inp('frais', F.frais, '0,00', 'dec') +
+      '<div class="hint">Commission + frais de change + TTF éventuelle, en euros.</div>';
+  }
+  h += '<div class="preview"><span class="k">' + (isDiv ? 'Total estimé' : 'Montant total') + '</span><span class="v" id="f-prev">—</span></div>' +
+    '<div class="hint" id="f-prev-h"></div><div class="err" id="f-err">' + esc(F.err) + '</div>' +
+    '<button class="btn" id="f-next">' + (cfg.demo ? 'Enregistrer (démo)' : 'Enregistrer') + '</button><button class="btn ghost" data-f-close>Annuler</button>';
+  $('fbody').innerHTML = h;
+  updPreview();
+}
+
+function updPreview(){
+  if(!F || F.step !== 'form') return;
+  var c = calc(), el = $('f-prev'); if(!el) return;
+  el.textContent = isFinite(c.total) ? (F.kind === 'div' ? eur(c.total) : seur(F.type === 'Vente' ? c.total : -c.total)) : '—';
+  el.className = 'v' + (F.kind === 'div' || F.type === 'Vente' ? ' up' : '');
+  var th = $('f-taux-h');
+  if(th){
+    if(c.t.inv) th.innerHTML = 'Taux saisi « à l\'envers » : converti automatiquement en <b>' + fNum.format(c.t.v) + '</b> (1 / ' + fNum.format(c.t.brut) + ').';
+    else th.textContent = M.fx[F.devise] ? 'Prérempli avec le taux du jour (' + fNum.format(M.fx[F.devise]) + '). Mets celui de ton avis d\'opéré pour un montant exact.' : '';
+  }
+  var ph = $('f-prev-h'), pos = findPos(F.compte, F.sel);
+  if(ph){
+    if(F.kind !== 'div' && F.type === 'Vente' && pos && num(F.qty) > (pos.qty || 0) + 1e-9){ ph.className = 'hint warn'; ph.textContent = 'Attention : tu ne détiens que ' + qty(pos.qty) + ' titres.'; }
+    else if(F.kind === 'div' && c.q && F.devise !== 'EUR'){ ph.className = 'hint'; ph.textContent = qty(c.q) + ' × ' + cur(num(F.montant), F.devise) + ', converti au taux du jour.'; }
+    else { ph.className = 'hint'; ph.textContent = F.kind === 'div' ? '' : 'Compare ce montant avec ton avis d\'opéré.'; }
+  }
+}
+
+function validate(){
+  if(!F.sel) return 'Choisis un titre.';
+  if(F.sel === '__new'){
+    if(!F.nom.trim()) return 'Indique le nom du titre.';
+    if(!/^[A-Z0-9][A-Z0-9.\-]{0,14}$/.test(F.ticker.trim().toUpperCase())) return 'Le ticker doit être court, sans espace (ex. AI, NVDA).';
+    if(F.tg.trim() && !/^[A-Z]+:[A-Z0-9.\-]+$/.test(F.tg.trim().toUpperCase())) return 'Ticker Google au format PLACE:TICKER (ex. EPA:AI), ou laisse vide.';
+    if(findPos(F.compte, F.ticker.trim().toUpperCase())) return 'Ce ticker existe déjà sur ce compte : choisis-le dans la liste.';
+  }
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(F.date)) return 'Indique une date.';
+  if(F.kind === 'div'){
+    if(!(num(F.montant) > 0)) return 'Indique le montant par action.';
+    if(F.dqty !== '' && !(num(F.dqty) > 0)) return 'Quantité invalide (ou laisse vide).';
+    return '';
+  }
+  if(F.date > iso(new Date())) return 'La date de l\'ordre ne peut pas être dans le futur.';
+  if(!(num(F.qty) > 0)) return 'Indique la quantité.';
+  if(!(num(F.prix) > 0)) return 'Indique le prix unitaire.';
+  if(F.devise !== 'EUR' && !(tauxNorm().v > 0)) return 'Indique le taux de change.';
+  if(F.frais !== '' && !(num(F.frais) >= 0)) return 'Frais invalides.';
+  return '';
+}
+function payload(){
+  if(F.kind === 'div') return {date:F.date, compte:F.compte, ticker:F.ticker, nom:F.nom, montant:num(F.montant), devise:F.devise, qty: F.dqty === '' ? '' : num(F.dqty)};
+  var d = {date:F.date, compte:F.compte, type:F.type, ticker:F.ticker.trim().toUpperCase(), nom:F.nom.trim(), devise:F.devise,
+    qty:num(F.qty), prix:num(F.prix), frais: F.frais === '' ? 0 : num(F.frais)};
+  if(F.devise !== 'EUR') d.taux = +tauxNorm().v.toFixed(6);
+  if(F.sel === '__new'){ d.tickerGoogle = F.tg.trim().toUpperCase(); d.categorie = F.cat; }
+  return d;
+}
+function send(pin){
+  if(sending) return; sending = true;
+  var b = $('f-send') || $('f-next'); if(b){ b.disabled = true; b.textContent = 'Envoi…'; }
+  var action = F.kind === 'div' ? 'addDiv' : 'addTx', data = payload();
+  post(action, data, pin).then(function(j){
+    if(j.ok){
+      if(pin) rememberPin(pin);
+      closeF();
+      snack((j.demo ? 'Démo : rien n\'est enregistré · ' : '') + (j.resume || 'Saisie enregistrée') + (j.nouveauTitre ? ' · nouveau titre créé' : ''), !j.demo);
+      if(!j.demo) load(true);
+    } else {
+      if(j.error === 'code' || j.error === 'bloque'){ PIN = null; F.step = 'pin'; }
+      F.err = errText(j); renderForm();
+    }
+  }).catch(function(){ F.err = 'Connexion impossible : rien n\'a été enregistré. Réessaie.'; renderForm(); })
+    .then(function(){ sending = false; });
+}
+function doUndo(){
+  var go = function(pin){
+    post('undo', {}, pin).then(function(j){
+      if(j.ok){ if(pin) rememberPin(pin); snack('Annulé : ' + (j.annule || 'dernière saisie')); if(!j.demo) load(true); closeF(); }
+      else if(j.error === 'code' || j.error === 'bloque'){ PIN = null; askPin('Annuler la dernière saisie', go, errText(j)); }
+      else { closeF(); snack(errText(j)); }
+    }).catch(function(){ snack('Connexion impossible : rien n\'a été annulé.'); });
+  };
+  if(cfg.demo || PIN) go(PIN); else askPin('Annuler la dernière saisie', go, '');
+}
+function askPin(resume, cb, err){
+  F = F || {kind:'pin'}; F.step = 'pin'; F.resume = resume; F.err = err || ''; F.cb = cb;
+  renderForm(); showF();
+}
+
+// événements du formulaire
+$('fbody').addEventListener('click', function(e){
+  var t = e.target;
+  if(t.closest('[data-f-close]')){ closeF(); return; }
+  if(t.closest('[data-f-back]')){ if(F && F.cb){ closeF(); return; } F.step = 'form'; F.err = ''; renderForm(); return; }
+  var b = t.closest('[data-f-type]'); if(b){ F.type = b.dataset.fType; if(F.type === 'Vente' && F.sel === '__new') pickTitre(''); F.err = ''; renderForm(); return; }
+  b = t.closest('[data-f-compte]'); if(b){ F.compte = b.dataset.fCompte; pickTitre(''); if(F.kind === 'div'){ var l = positionsDe(F.compte, true); if(l[0]) pickTitre(l[0].ticker); } F.err = ''; renderForm(); return; }
+  b = t.closest('[data-f-devise]'); if(b){ F.devise = b.dataset.fDevise; pickTitre('__new_keep'); F.sel = '__new'; renderForm(); return; }
+  if(t.id === 'f-next'){ F.err = validate(); if(F.err){ $('f-err').textContent = F.err; return; }
+    if(cfg.demo || PIN){ send(PIN); return; }
+    F.step = 'pin'; F.resume = F.kind === 'div' ? 'Dividende ' + F.nom : F.type + ' de ' + num(F.qty) + ' ' + (F.nom || F.ticker); F.err = ''; renderForm(); return; }
+  if(t.id === 'f-send'){
+    var pin = ($('f-pin').value || '').trim();
+    if(!/^\d{4,8}$/.test(pin)){ $('f-err').textContent = 'Le code contient 4 à 8 chiffres.'; return; }
+    if(F.cb){ var cb = F.cb; cb(pin); return; }
+    send(pin);
+  }
+});
+$('fbody').addEventListener('keydown', function(e){ if(e.key === 'Enter' && e.target.id === 'f-pin'){ e.preventDefault(); $('f-send').click(); } });
+$('fbody').addEventListener('input', function(e){
+  var n = e.target.getAttribute('data-f-in'); if(!n || !F) return;
+  F[n] = e.target.value; if(n === 'ticker' || n === 'tg') e.target.value = F[n] = e.target.value.toUpperCase();
+  updPreview();
+});
+$('fbody').addEventListener('change', function(e){
+  if(!F) return;
+  if(e.target.hasAttribute('data-f-sel')){ pickTitre(e.target.value); F.err = ''; renderForm(); }
+  if(e.target.hasAttribute('data-f-cat')){ F.cat = e.target.value; }
+});
+$('fab').onclick = function(){ openForm(prefs.tab === 'div' ? 'div' : 'tx'); };
+$('s-undo').onclick = function(){ closeSheet(); doUndo(); };
 
 // ------------------------------------------------------------------ mises à jour de l'app
 var lastCheck = 0;
