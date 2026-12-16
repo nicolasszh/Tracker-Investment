@@ -144,7 +144,10 @@ button{cursor:pointer}
 .ava.PEA{background:var(--peabg);color:var(--pea)} .ava.CTO{background:var(--ctobg);color:var(--cto)} .ava.AV{background:var(--avbg);color:var(--av)}
 .ava.none{background:var(--flatbg);color:var(--muted)}
 .ava{position:relative;overflow:hidden}
-.ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:4px;border-radius:inherit}
+.ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:8px}
+.ava.lg{background:transparent;color:transparent}
+.logo-tile .ava.lg{background:#fff}
+.logo-tile .ava.lg img{padding:4px;border-radius:inherit}
 .ava.sm{width:30px;height:30px;border-radius:9px;font-size:11px}
 .namewrap{display:flex;align-items:center;gap:10px;min-width:0}
 .namewrap .name{flex:1}
@@ -362,6 +365,7 @@ button{cursor:pointer}
     <h2>Réglages</h2>
     <div class="row-switch"><span>Masquer les montants</span><label class="sw"><input type="checkbox" id="s-hide"><b></b></label></div>
     <div class="row-switch"><span>Thème</span><div class="seg" id="s-theme"><button data-theme-set="auto">Auto</button><button data-theme-set="light">Clair</button><button data-theme-set="dark">Sombre</button></div></div>
+    <div class="row-switch"><span>Fond blanc derrière les logos</span><label class="sw"><input type="checkbox" id="s-tile"><b></b></label></div>
     <div class="row-switch"><span>Grouper par catégorie</span><label class="sw"><input type="checkbox" id="s-group"><b></b></label></div>
     <div class="row-switch"><span>Catégories triées par valeur</span><label class="sw"><input type="checkbox" id="s-catval"><b></b></label></div>
     <label class="field"><span>URL de l'application Web (Apps Script)</span><input id="s-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label>
@@ -408,7 +412,7 @@ var LS = {
   del: function(k){ try{ localStorage.removeItem('pf.'+k); }catch(e){} }
 };
 var cfg = LS.get('cfg', null);
-var prefs = Object.assign({hide:false, filter:'ALL', sort:'poids', showSold:false, evo:'TOTAL', tab:'pos', group:true, catByValue:false, theme:'auto', txAcc:'ALL', txType:'ALL'}, LS.get('prefs', {}));
+var prefs = Object.assign({hide:false, filter:'ALL', sort:'poids', showSold:false, evo:'TOTAL', tab:'pos', group:true, catByValue:false, logoTile:false, theme:'auto', txAcc:'ALL', txType:'ALL'}, LS.get('prefs', {}));
 var cache = LS.get('cache', null);
 var DATA = null, M = null, loading = false, lastFetch = 0, offline = false, txq = '';
 var mq = window.matchMedia('(min-width: 1024px)');
@@ -420,6 +424,7 @@ function applyTheme(){
   if(prefs.theme === 'light' || prefs.theme === 'dark') root.setAttribute('data-theme', prefs.theme); else root.removeAttribute('data-theme');
   var dark = prefs.theme === 'dark' || (prefs.theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
   document.querySelectorAll('meta[name=theme-color]').forEach(function(m){ m.setAttribute('content', dark ? '#0E1116' : '#F4F5F8'); });
+  document.body.classList.toggle('logo-tile', !!prefs.logoTile);
   document.querySelectorAll('#s-theme [data-theme-set]').forEach(function(b){ b.classList.toggle('on', b.dataset.themeSet === (prefs.theme || 'auto')); });
 }
 applyTheme();
@@ -479,25 +484,23 @@ var CAT_PLURIEL = {'Action':'Actions', 'Obligation':'Obligations'};
 // ------------------------------------------------------------------ logos (Financial Modeling Prep, gratuit, sans clé)
 var LOGO_BASE = 'https://financialmodelingprep.com/image-stock/';
 var PLACE_SUFFIXE = {EPA:'.PA', AMS:'.AS', ETR:'.DE', FRA:'.F', LON:'.L', SWX:'.SW', BIT:'.MI', BME:'.MC', EBR:'.BR', ELI:'.LS', TSE:'.TO', HKG:'.HK'};
-var EMETTEURS = [[/amundi|lyxor/i, 'AMUN.PA'], [/ishares|blackrock/i, 'BLK'], [/xtrackers|dws/i, 'DWS.DE'], [/spdr|state street/i, 'STT'],
-  [/invesco/i, 'IVZ'], [/bnp/i, 'BNP.PA'], [/wisdomtree/i, 'WT'], [/vaneck/i, null]];
 var TG = {};   // ticker -> ticker Google (rempli par build)
 function logoCandidates(ticker, nom, cat){
+  if(cat === 'ETF' || /\b(ETF|UCITS)\b/i.test(nom || '')) return [];   // pas de logo pour les ETF : initiales
   var out = [], tg = TG[ticker] || (String(ticker || '').indexOf(':') > 0 ? ticker : '');
   if(tg){
     var p = tg.split(':'), ex = p[0].toUpperCase(), sym = p[1];
     out.push(sym + (PLACE_SUFFIXE[ex] || ''));
   } else if(ticker && /^[A-Z.]{1,6}$/.test(ticker)){ out.push(ticker); }
-  if(cat === 'ETF' || /\b(ETF|UCITS)\b/i.test(nom || '')){
-    for(var i = 0; i < EMETTEURS.length; i++){ if(EMETTEURS[i][0].test(nom || '')){ if(EMETTEURS[i][1]) out.push(EMETTEURS[i][1]); break; } }
-  }
+
   return out.map(function(x){ return LOGO_BASE + encodeURIComponent(x) + '.png'; });
 }
 function ava(compte, nom, ticker, cat, size){
   var c = logoCandidates(ticker, nom, cat);
-  var img = c.length ? '<img src="' + c[0] + '" data-next="' + esc(c.slice(1).join('|')) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="logoErr(this)">' : '';
+  var img = c.length ? '<img src="' + c[0] + '" data-next="' + esc(c.slice(1).join('|')) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onload="logoOk(this)" onerror="logoErr(this)">' : '';
   return '<span class="ava ' + (compte || 'none') + (size === 'sm' ? ' sm' : '') + '">' + esc(initials(nom)) + img + '</span>';
 }
+window.logoOk = function(img){ img.parentNode.classList.add('lg'); };
 window.logoErr = function(img){
   var next = (img.getAttribute('data-next') || '').split('|').filter(Boolean);
   if(next.length){ img.setAttribute('data-next', next.slice(1).join('|')); img.src = next[0]; }
@@ -1048,7 +1051,7 @@ $('b-eye').onclick = function(){ prefs.hide = !prefs.hide; savePrefs(); render()
 $('b-refresh').onclick = function(){ load(false); };
 
 function openSheet(){
-  $('s-hide').checked = prefs.hide; $('s-group').checked = prefs.group; $('s-catval').checked = prefs.catByValue; applyTheme();
+  $('s-hide').checked = prefs.hide; $('s-group').checked = prefs.group; $('s-catval').checked = prefs.catByValue; $('s-tile').checked = prefs.logoTile; applyTheme();
   $('s-url').value = cfg && cfg.url || ''; $('s-key').value = cfg && cfg.key || ''; $('s-err').textContent = '';
   $('sheet-bg').classList.add('show'); $('sheet').classList.add('show');
 }
@@ -1057,6 +1060,7 @@ $('b-settings').onclick = openSheet; $('sheet-bg').onclick = closeSheet; $('s-cl
 document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeSheet(); });
 $('s-hide').onchange = function(){ prefs.hide = this.checked; savePrefs(); render(); };
 $('s-group').onchange = function(){ prefs.group = this.checked; savePrefs(); render(); };
+$('s-tile').onchange = function(){ prefs.logoTile = this.checked; savePrefs(); applyTheme(); };
 $('s-catval').onchange = function(){ prefs.catByValue = this.checked; savePrefs(); render(); };
 $('s-theme').addEventListener('click', function(e){ var b = e.target.closest('[data-theme-set]'); if(!b) return; prefs.theme = b.dataset.themeSet; savePrefs(); applyTheme(); render(); });
 $('s-save').onclick = function(){
