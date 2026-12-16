@@ -405,7 +405,7 @@ button{cursor:pointer}
 <script>
 (function(){
 "use strict";
-var APP_VERSION = '1.5';
+var APP_VERSION = '1.7';
 
 // ------------------------------------------------------------------ stockage
 var LS = {
@@ -488,13 +488,15 @@ var CAT_PLURIEL = {'Action':'Actions', 'Obligation':'Obligations'};
 var LOGO_BASE = 'https://financialmodelingprep.com/image-stock/';
 var PLACE_SUFFIXE = {EPA:'.PA', AMS:'.AS', ETR:'.DE', FRA:'.F', LON:'.L', SWX:'.SW', BIT:'.MI', BME:'.MC', EBR:'.BR', ELI:'.LS', TSE:'.TO', HKG:'.HK'};
 var TG = {};   // ticker -> ticker Google (rempli par build)
+// Logos déposés sur GitHub : à la racine du dépôt (ex. NVDA.png), ou dans un dossier logos/
 function logoLocal(ticker){
   var t = String(ticker || '').split(':').pop().replace(/[^A-Za-z0-9._-]/g, '').toUpperCase();
-  return t ? 'logos/' + t + '.png' : null;
+  return t ? [t + '.png', 'logos/' + t + '.png'] : [];
 }
 function logoCandidates(ticker, nom, cat){
   var local = logoLocal(ticker);
-  if(cat === 'ETF' || /\b(ETF|UCITS)\b/i.test(nom || '')) return local ? [local] : [];   // ETF : seulement un logo déposé par toi
+  // ETF : ton logo pour ce ticker s'il existe, sinon le logo ETF commun (logos/_ETF.png)
+  if(cat === 'ETF' || /\b(ETF|UCITS)\b/i.test(nom || '')) return local.concat('_ETF.png', 'logos/_ETF.png');
   var out = [], tg = TG[ticker] || (String(ticker || '').indexOf(':') > 0 ? ticker : '');
   if(tg){
     var p = tg.split(':'), ex = p[0].toUpperCase(), sym = p[1];
@@ -502,7 +504,7 @@ function logoCandidates(ticker, nom, cat){
   } else if(ticker && /^[A-Z.]{1,6}$/.test(ticker)){ out.push(ticker); }
 
   out = out.map(function(x){ return LOGO_BASE + encodeURIComponent(x) + '.png'; });
-  return local ? [local].concat(out) : out;
+  return local.concat(out);
 }
 function ava(compte, nom, ticker, cat, size){
   var c = logoCandidates(ticker, nom, cat);
