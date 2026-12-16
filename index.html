@@ -145,14 +145,12 @@ button{cursor:pointer}
 .ava.none{background:var(--flatbg);color:var(--muted)}
 .ava{position:relative;overflow:hidden}
 .ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:8px}
-.ava.logo-on{background:transparent;color:transparent}
-.logo-tile .ava.logo-on{background:#fff}
-.logo-tile .ava.logo-on img{padding:4px;border-radius:inherit}
+.ava.lg{background:transparent;color:transparent}
+.logo-tile .ava.lg{background:#fff}
+.logo-tile .ava.lg img{padding:4px;border-radius:inherit}
 .ava.sm{width:30px;height:30px;border-radius:9px;font-size:11px}
 .namewrap{display:flex;align-items:center;gap:10px;min-width:0}
-.namewrap .name{flex:1;line-height:1.15;padding-top:2px}
-.pos .r.r1{align-items:center}
-.pos .r.r1 .val{line-height:1.15;padding-top:2px}
+.namewrap .name{flex:1}
 .tbl .namewrap{gap:12px}
 .x.up{color:var(--up)} .x.down{color:var(--down)}
 .tx .m{flex:1;min-width:0}
@@ -407,7 +405,7 @@ button{cursor:pointer}
 <script>
 (function(){
 "use strict";
-var APP_VERSION = '1.8';
+var APP_VERSION = '1.7';
 
 // ------------------------------------------------------------------ stockage
 var LS = {
@@ -497,8 +495,8 @@ function logoLocal(ticker){
 }
 function logoCandidates(ticker, nom, cat){
   var local = logoLocal(ticker);
-  // ETF : ton logo pour ce ticker s'il existe, sinon le logo ETF commun (logo-etf.png)
-  if(cat === 'ETF' || /\b(ETF|UCITS)\b/i.test(nom || '')) return local.concat('logo-etf.png', 'logos/logo-etf.png');   // pas de « _ » : GitHub Pages ignore ces fichiers
+  // ETF : ton logo pour ce ticker s'il existe, sinon le logo ETF commun (logos/_ETF.png)
+  if(cat === 'ETF' || /\b(ETF|UCITS)\b/i.test(nom || '')) return local.concat('_ETF.png', 'logos/_ETF.png');
   var out = [], tg = TG[ticker] || (String(ticker || '').indexOf(':') > 0 ? ticker : '');
   if(tg){
     var p = tg.split(':'), ex = p[0].toUpperCase(), sym = p[1];
@@ -513,7 +511,7 @@ function ava(compte, nom, ticker, cat, size){
   var img = c.length ? '<img src="' + c[0] + '" data-next="' + esc(c.slice(1).join('|')) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onload="logoOk(this)" onerror="logoErr(this)">' : '';
   return '<span class="ava ' + (compte || 'none') + (size === 'sm' ? ' sm' : '') + '">' + esc(initials(nom)) + img + '</span>';
 }
-window.logoOk = function(img){ img.parentNode.classList.add('logo-on'); };
+window.logoOk = function(img){ img.parentNode.classList.add('lg'); };
 window.logoErr = function(img){
   var next = (img.getAttribute('data-next') || '').split('|').filter(Boolean);
   if(next.length){ img.setAttribute('data-next', next.slice(1).join('|')); img.src = next[0]; }
@@ -719,7 +717,7 @@ function coursLabel(it){
 }
 function posCard(it, total, f){
   var h = '<div class="pos" data-id="' + it.id + '">';
-  h += '<div class="r r1"><div class="namewrap">' + ava(it.compte, it.nom, it.ticker, it.cat, 'sm') + '<div class="name">' + esc(it.nom) + '</div></div><div class="val">' + eur(it.value) + '</div></div>';
+  h += '<div class="r" style="align-items:center"><div class="namewrap">' + ava(it.compte, it.nom, it.ticker, it.cat, 'sm') + '<div class="name">' + esc(it.nom) + '</div></div><div class="val">' + eur(it.value) + '</div></div>';
   if(it.kind === 'av'){
     h += '<div class="grid3"><div class="stat"><div class="k">Versé net</div><div class="v">' + eur(it.cost) + '</div></div></div>';
   } else {
@@ -750,7 +748,7 @@ function details(it){
 function soldCard(it){
   var base = (it.investi || 0) - it.cost;
   var perf = base ? it.realized / base : null;
-  return '<div class="pos" data-id="' + it.id + '"><div class="r r1"><div class="namewrap">' + ava(it.compte, it.nom, it.ticker, it.cat, 'sm') + '<div class="name">' + esc(it.nom) + '</div></div>' +
+  return '<div class="pos" data-id="' + it.id + '"><div class="r" style="align-items:center"><div class="namewrap">' + ava(it.compte, it.nom, it.ticker, it.cat, 'sm') + '<div class="name">' + esc(it.nom) + '</div></div>' +
     '<span class="pill ' + cls(it.realized) + '">' + seur(it.realized) + (isN(perf) ? ' (' + spct(perf) + ')' : '') + '</span></div>' +
     '<div class="r c"><div class="meta2"><span class="tag ' + it.compte + '">' + it.compte + '</span><span class="tk">' + esc(it.ticker) + '</span></div>' +
     '<div class="meta2">Encaissé ' + eur(it.ventes) + '</div></div><div class="det">' + details(it) + '</div></div>';
