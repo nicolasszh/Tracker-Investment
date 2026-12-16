@@ -285,6 +285,35 @@ button{cursor:pointer}
 .snack button{border:0;background:transparent;color:var(--accent-text);font-weight:700;text-decoration:underline;padding:6px 8px;font-size:14px;flex:none}
 @media (min-width:1024px){ .fab{bottom:32px;right:40px} .snack{bottom:28px} }
 
+/* Récap du soir (étape 3) */
+.recap{padding:16px 18px 6px;margin:0 0 12px}
+.recap .hd{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.recap .hd .ic{width:30px;height:30px;border-radius:10px;background:var(--flatbg);display:grid;place-items:center;flex:none}
+.recap .hd .ic svg{width:17px;height:17px;stroke:var(--text);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.recap .hd .t{font-weight:700;font-size:15px}
+.recap .hd .d{font-size:12.5px;color:var(--muted)}
+.recap .hd .old{margin-left:auto;font-size:11.5px;color:var(--warn);background:var(--warnbg);padding:3px 8px;border-radius:8px}
+.recap .bd{font-size:14.5px;line-height:1.5;color:var(--text)}
+.recap .bd h4{margin:12px 0 4px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.recap .bd p{margin:0 0 6px}
+.recap .bd ul{margin:0 0 6px;padding-left:18px}
+.recap .bd li{margin:0 0 4px}
+.recap .bd.cut{max-height:118px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
+.recap .more{border:0;background:transparent;color:var(--text);font-weight:600;font-size:14px;padding:10px 0 12px;width:100%;text-align:left}
+.recap .src{border-top:1px solid var(--line);margin-top:6px;padding:8px 0 4px}
+.recap .src .k{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:4px 0 6px}
+.recap .src a{display:block;color:var(--text);text-decoration:none;font-size:13.5px;line-height:1.35;padding:7px 0;border-bottom:1px solid var(--line)}
+.recap .src a:last-child{border-bottom:0}
+.recap .src a span{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.recap .foot{font-size:11.5px;color:var(--faint);padding:4px 0 10px}
+.auto-st{background:var(--card);border-radius:16px;padding:6px 14px;margin:14px 0 4px;box-shadow:var(--shadow)}
+.auto-st .l{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.auto-st .l:last-child{border-bottom:0}
+.auto-st .l span:last-child{color:var(--muted);text-align:right}
+.auto-st .l.bad span:last-child{color:var(--down)}
+.auto-st .h{font-size:12.5px;color:var(--muted);padding:10px 0 4px}
+@media (min-width:1024px){ .recap .bd.cut{max-height:none;-webkit-mask-image:none;mask-image:none} .recap .bd{columns:2;column-gap:32px} .recap .bd h4{break-after:avoid} .recap .bd ul{break-inside:avoid} }
+
 /* Tableaux (desktop) */
 .tbl{width:100%;border-collapse:collapse;font-size:14px}
 .tbl th{font-size:11.5px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);text-align:right;padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -409,6 +438,7 @@ button{cursor:pointer}
     <div class="row-switch"><span>Catégories triées par valeur</span><label class="sw"><input type="checkbox" id="s-catval"><b></b></label></div>
     <label class="field"><span>URL de l'application Web (Apps Script)</span><input id="s-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label>
     <label class="field"><span>Clé de connexion</span><input id="s-key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <div id="s-auto"></div>
     <div class="err" id="s-err"></div>
     <button class="btn" id="s-save">Enregistrer et actualiser</button>
     <button class="btn ghost" id="s-undo">Annuler la dernière saisie</button>
@@ -445,7 +475,7 @@ button{cursor:pointer}
 <script>
 (function(){
 "use strict";
-var APP_VERSION = '2.1';
+var APP_VERSION = '2.2';
 
 // ------------------------------------------------------------------ stockage
 var LS = {
@@ -496,6 +526,7 @@ function qty(n){ return isN(n) ? fNum.format(n) : '—'; }
 function cls(n){ return !isN(n) || Math.abs(n) < 1e-9 ? 'flat' : n > 0 ? 'up' : 'down'; }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 var MOIS = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+var JOURS = ['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
 var MOIS_L = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
 function pd(s){ var p = String(s).split('-'); return new Date(+p[0], +p[1]-1, +p[2]); }
 function iso(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
@@ -588,7 +619,7 @@ function build(data){
     var check = p.source === 'auto' && isN(p.coursManuel) && p.coursManuel > 0 && isN(p.cours) && Math.abs(p.cours / p.coursManuel - 1) > 0.3;
     var it = {id:'p'+i, kind:'pos', compte:p.compte, nom:p.nom, ticker:p.ticker, tickerGoogle:p.tickerGoogle || '',
       cat:p.categorie || 'Sans catégorie', devise:p.devise || 'EUR', qty:q,
-      pru:p.pru, cours:p.cours, coursManuel:p.coursManuel, source:p.source || 'manuel', check:check, taux:p.taux,
+      pru:p.pru, cours:p.cours, coursManuel:p.coursManuel, coursDate:p.coursDate || null, source:p.source || 'manuel', check:check, taux:p.taux,
       investi:p.investi, frais:p.frais, ventes:p.ventes, cost:cost, value:value, realized:realized, varJour:p.varJour,
       latent: value === null ? null : value - cost, perf: value === null || !cost ? null : (value - cost) / cost};
     it.day = value && isN(p.varJour) ? value * p.varJour / (1 + p.varJour) : null;
@@ -704,6 +735,47 @@ function allocHtml(items, total){
       esc(CAT_PLURIEL[k] || k) + ' <b>' + pct1(cats[k] / total) + '</b></span>'; }).join('') + '</div></div>';
 }
 
+var recapOpen = false;
+function fmtRecap(t){
+  var out = [], list = null;
+  function inl(x){ return esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '$1'); }
+  String(t || '').split(/\n+/).forEach(function(l){
+    l = l.trim(); if(!l) return;
+    var m = l.match(/^#{1,4}\s*(.+)$/);
+    if(m){ if(list){ out.push('<ul>' + list.join('') + '</ul>'); list = null; } out.push('<h4>' + inl(m[1].replace(/\*\*/g, '')) + '</h4>'); return; }
+    m = l.match(/^[-•*]\s+(.+)$/);
+    if(m){ (list = list || []).push('<li>' + inl(m[1]) + '</li>'); return; }
+    if(list){ out.push('<ul>' + list.join('') + '</ul>'); list = null; }
+    out.push('<p>' + inl(l) + '</p>');
+  });
+  if(list) out.push('<ul>' + list.join('') + '</ul>');
+  return out.join('');
+}
+function recapHtml(){
+  var r = DATA && DATA.recap; if(!r || !r.texte) return '';
+  var at = r.at ? new Date(r.at) : pd(r.date);
+  if(Date.now() - at.getTime() > 4 * 864e5) return '';
+  // dernier récap attendu : le dernier soir de semaine à 23 h 10, déjà passé
+  var exp = new Date(); exp.setHours(23, 10, 0, 0); if(exp > new Date()) exp.setDate(exp.getDate() - 1);
+  while(exp.getDay() === 0 || exp.getDay() === 6) exp.setDate(exp.getDate() - 1);
+  var late = at.getTime() < exp.getTime() - 2 * 3600e3;
+  var when = (at ? JOURS[at.getDay()] + ' ' + at.getDate() + ' ' + MOIS[at.getMonth()] + ' · ' + String(at.getHours()).padStart(2,'0') + ':' + String(at.getMinutes()).padStart(2,'0') : dShort(r.date));
+  var src = (r.sources || []).filter(function(x){ return /^https:\/\//.test(x.u || ''); });
+  var h = '<div class="card recap" id="recap"><div class="hd"><div class="ic"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></div>' +
+    '<div><div class="t">Récap du soir</div><div class="d">' + esc(when) + '</div></div>' +
+    (late ? '<span class="old">pas de récap hier soir</span>' : '') + '</div>' +
+    '<div class="bd' + (recapOpen ? '' : ' cut') + '">' + fmtRecap(r.texte) + '</div>';
+  if(recapOpen && src.length){
+    h += '<div class="src"><div class="k">Articles</div>' + src.map(function(x){
+      return '<a href="' + esc(x.u) + '" target="_blank" rel="noopener noreferrer">' + esc(x.t) + '<span>' + esc([x.s, x.n].filter(Boolean).join(' · ')) + '</span></a>';
+    }).join('') + '</div>';
+  }
+  if(recapOpen) h += '<div class="foot">Résumé automatique (Gemini) à partir des titres d\'articles : vérifie avant d\'agir. Ce n\'est pas un conseil en investissement.</div>';
+  if(desk()) h += src.length ? '<button class="more" id="recap-more">' + (recapOpen ? 'Masquer les articles' : 'Voir les articles (' + src.length + ')') + '</button></div>' : '<div style="height:10px"></div></div>';
+  else h += '<button class="more" id="recap-more">' + (recapOpen ? 'Réduire' : 'Lire la suite' + (src.length ? ' et les articles' : '')) + '</button></div>';
+  return h;
+}
+
 function renderPos(){
   var el = $('v-pos');
   var f = prefs.filter, A = M.acc[f] || M.acc.ALL, D = desk();
@@ -715,8 +787,8 @@ function renderPos(){
     (A.hasDay ? '<span>Aujourd\'hui <b class="' + cls(A.day) + '">' + seur(A.day) + (isN(A.dayPct) ? ' (' + spct(A.dayPct) + ')' : '') + '</b></span>' : '') +
     '</div>' + (A.missing ? '<div class="banner warn" style="margin:12px 0 0">' + A.missing + ' ligne' + (A.missing > 1 ? 's' : '') +
       ' sans cours actuel : exclue' + (A.missing > 1 ? 's' : '') + ' du total.</div>' : '') + '</div>';
-  var alloc = allocHtml(items, A.value);
-  h += D ? '<div class="dgrid">' + hero + (alloc || '<div></div>') + '</div>' : hero + alloc;
+  var alloc = allocHtml(items, A.value), recap = f === 'ALL' ? recapHtml() : '';
+  h += D ? '<div class="dgrid">' + hero + (alloc || '<div></div>') + '</div>' + recap : hero + recap + alloc;
 
   h += '<div class="accounts">';
   ['ALL'].concat(ACCS).forEach(function(k){
@@ -753,7 +825,7 @@ function wLabel(it, total, f){
 }
 function coursLabel(it){
   if(it.check) return '<div class="k warn">Cours · à vérifier</div>';
-  return '<div class="k">Cours' + (it.source === 'manuel' && it.kind === 'pos' ? ' · manuel' : '') + '</div>';
+  return '<div class="k">Cours' + (it.kind === 'pos' ? (it.source === 'manuel' ? ' · manuel' : it.source === 'dernier' ? ' · dernier connu' : '') : '') + '</div>';
 }
 function posCard(it, total, f){
   var h = '<div class="pos" data-id="' + it.id + '">';
@@ -782,7 +854,8 @@ function details(it){
     ? [['Versé', eur(it.verse)], ['Racheté', eur(it.rachete)], ['Valeur', eur(it.value)], ['Plus-value', seur(it.latent), cls(it.latent)]]
     : [['Coût des positions', eur(it.cost)], ['Total investi', eur(it.investi)], ['Frais cumulés', eur(it.frais)], ['Ventes encaissées', eur(it.ventes)],
        ['Plus-value réalisée', seur(it.realized), cls(it.realized)], [it.devise !== 'EUR' ? 'Taux ' + it.devise + ' → €' : 'Devise', it.devise !== 'EUR' && isN(it.taux) ? fNum.format(it.taux) : 'EUR'],
-       ['Source du cours', it.source === 'auto' ? 'Auto (' + esc(it.tickerGoogle) + ')' : 'Saisie manuelle'], ['Cours manuel', cur(it.coursManuel, it.devise)]];
+       ['Source du cours', it.source === 'auto' ? 'Google (' + esc(it.tickerGoogle) + ')' : it.source === 'dernier' ? 'Dernier cours connu' + (it.coursDate ? ' (Google ' + ago(Date.parse(it.coursDate)) + ')' : '') : 'Saisie manuelle'],
+       [it.source === 'manuel' ? 'Cours saisi' : 'Dernier cours connu', cur(it.coursManuel, it.devise)]];
   return rows.map(function(r){ return '<div class="k">' + r[0] + '</div><div class="x' + (r[2] ? ' ' + r[2] : '') + '">' + r[1] + '</div>'; }).join('');
 }
 function soldCard(it){
@@ -803,7 +876,8 @@ function posTable(G, total, f){
     if(g.name) h += '<tr class="grp"><td colspan="9">' + groupHead(g) + '</td></tr>';
     g.items.forEach(function(it){
       var src = it.kind === 'pos' ? (it.check ? ' <span class="pill flat sm" style="color:var(--warn);background:var(--warnbg)">à vérifier</span>' :
-        it.source === 'manuel' ? ' <span class="sub" style="display:inline">· manuel</span>' : '') : '';
+        it.source === 'manuel' ? ' <span class="sub" style="display:inline">· manuel</span>' :
+        it.source === 'dernier' ? ' <span class="sub" style="display:inline">· dernier connu</span>' : '') : '';
       h += '<tr class="row" data-id="' + it.id + '">' +
         '<td><div class="namewrap">' + ava(it.compte, it.nom, it.ticker, it.cat, 'sm') + '<div><div class="nm">' + esc(it.nom) + '</div><div class="sub"><span class="tag ' + it.compte + '">' + it.compte + '</span> ' + esc(it.ticker || '') + '</div></div></div></td>' +
         '<td>' + (it.kind === 'av' ? '—' : cur(it.cours, it.devise) + src) + '</td>' +
@@ -1082,6 +1156,8 @@ $('v-pos').addEventListener('click', function(e){
   var f = e.target.closest('[data-f]'); if(f){ prefs.filter = f.dataset.f; savePrefs(); render(); return; }
   var s = e.target.closest('[data-sort]'); if(s){ prefs.sort = s.dataset.sort; savePrefs(); render(); return; }
   if(e.target.closest('#sold-t')){ prefs.showSold = !prefs.showSold; savePrefs(); render(); return; }
+  if(e.target.closest('#recap-more')){ recapOpen = !recapOpen; render(); if(!recapOpen){ var rc = $('recap'); if(rc && rc.getBoundingClientRect().top < 0) rc.scrollIntoView({block:'start'}); } return; }
+  if(e.target.closest('#recap')) return;
   var row = e.target.closest('tr.row');
   if(row){ var d = row.nextElementSibling; if(d && d.classList.contains('detail')) d.classList.toggle('open'); return; }
   var p = e.target.closest('.pos'); if(p) p.classList.toggle('open');
@@ -1106,7 +1182,22 @@ $('b-refresh').onclick = function(){ load(false); };
 function openSheet(){
   $('s-hide').checked = prefs.hide; $('s-group').checked = prefs.group; $('s-catval').checked = prefs.catByValue; $('s-tile').checked = prefs.logoTile; applyTheme();
   $('s-url').value = cfg && cfg.url || ''; $('s-key').value = cfg && cfg.key || ''; $('s-err').textContent = '';
+  $('s-auto').innerHTML = autoHtml();
   $('sheet-bg').classList.add('show'); $('sheet').classList.add('show');
+}
+function autoHtml(){
+  var a = DATA && DATA.auto;
+  if(!a) return DATA && !(cfg && cfg.demo) ? '<div class="auto-st"><div class="h">Automatisations : mets à jour le script (version 4) pour les activer.</div></div>' : '';
+  var NOMS = {cours:'Dernier cours connu', releve:'Relevé mensuel', agenda:'Agenda', recap:'Récap du soir'};
+  var errs = {}; (a.erreurs || []).forEach(function(x){ errs[x.ou] = x; });
+  var L = function(k, label, val){ var e = errs[k]; return '<div class="l' + (e ? ' bad' : '') + '"><span>' + label + '</span><span>' + (e ? 'Erreur : ' + esc(e.msg) : val) + '</span></div>'; };
+  var h = '<div class="auto-st">';
+  if(a.actives !== true) h += '<div class="h">' + (a.actives === null ? 'Automatisations à autoriser' : 'Automatisations inactives') + ' : dans le Sheets, lance <b>📱 Mon app &gt; Installer / réparer</b>.</div>';
+  h += L('cours', 'Cours mis à jour', a.cours ? ago(Date.parse(a.cours)) : 'jamais');
+  h += L('recap', 'Récap du soir', !a.gemini ? 'ajoute une clé Gemini' : a.recap ? ago(Date.parse(a.recap.at)) : 'ce soir vers 23 h');
+  h += L('agenda', 'Dividendes dans l\'agenda', a.agenda ? a.agenda.n + ' à venir' : 'ce soir vers 23 h');
+  h += L('releve', 'Dernier relevé', a.releve ? dShort(a.releve.date) + (a.releve.etat === 'déjà saisi à la main' ? ' (saisi à la main)' : '') : 'fin du mois');
+  return h + '</div>';
 }
 function closeSheet(){ $('sheet').classList.remove('show'); if(!$('fsheet').classList.contains('show')) $('sheet-bg').classList.remove('show'); }
 $('b-settings').onclick = openSheet; $('sheet-bg').onclick = function(){ closeSheet(); closeF(); }; $('s-close').onclick = closeSheet;
@@ -1179,7 +1270,13 @@ function demo(){
     var m = q * prix * (taux || 1) + (type === 'Vente' ? -frais : frais);
     return {date:off(days), compte:compte, type:type, ticker:ticker, nom:nom, devise:devise, qty:q, prix:prix, taux:taux, frais:frais, montant:+m.toFixed(2)};
   };
-  return {ok:true, version:3, canWrite:true, positions:positions,
+  var now = new Date(); now.setHours(23, 8, 0, 0); if(now > new Date()) now.setDate(now.getDate() - 1);
+  var recap = {date:iso(now), at:now.toISOString(), modele:'démo', texte:'## En bref\nJournée en légère hausse pour ton portefeuille, portée par la tech américaine. Les ETF européens reculent un peu.\n## Tes titres\n- **Nvidia** : +0,4 %, pas d\'actualité notable.\n- **Air Liquide** : +1,2 % après un relèvement de recommandation.\n- **Schneider Electric** : −1,8 %, pas d\'actualité notable.\n## Marchés\n- Le CAC 40 termine en baisse de 0,3 %.\n- Wall Street finit dans le vert, le Nasdaq mène.\n## À surveiller\n- Dividende **Air Liquide** dans 15 jours.',
+    sources:[{t:'Air Liquide : un analyste relève sa recommandation (exemple fictif)', u:'https://example.com/', s:'Démo', n:'Air Liquide'}]};
+  return {ok:true, version:4, canWrite:true, recap:recap,
+    auto:{actives:true, cours:new Date(Date.now() - 18 * 60000).toISOString(), soir:now.toISOString(), releve:{date:iso(new Date(now.getFullYear(), now.getMonth(), 0)), etat:'ajouté'},
+      agenda:{at:now.toISOString(), n:3}, recap:{at:now.toISOString(), etat:'généré'}, gemini:true, erreurs:[]},
+    positions:positions,
     av:{supports:[{support:'ETC or physique', valeur:2140.50, verse:2000, rachete:0}], fraisEntree:0},
     dividendes:[
       {date:off(15), compte:'PEA', ticker:'AI', nom:'', montant:3.36, devise:'EUR', qty:null},
