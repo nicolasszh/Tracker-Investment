@@ -24,7 +24,7 @@
   --radius:20px;
 }
 @media (prefers-color-scheme: dark){
-  :root{
+  :root:not([data-theme="light"]){
     --bg:#0E1116; --card:#171B22; --text:#ECEFF4; --muted:#9AA3B2; --faint:#6E7787; --line:#262C36; --hover:#1D222B;
     --up:#4CC17E; --upbg:rgba(76,193,126,.14); --down:#FF6B5E; --downbg:rgba(255,107,94,.14); --flat:#9AA3B2; --flatbg:#232933;
     --warn:#F2A85B; --warnbg:rgba(242,168,91,.14); --gold:#E2B654;
@@ -32,6 +32,13 @@
     --accent:#ECEFF4; --accent-text:#0E1116; --nav:rgba(23,27,34,.86); --shadow:none;
   }
 }
+:root[data-theme="dark"]{
+    --bg:#0E1116; --card:#171B22; --text:#ECEFF4; --muted:#9AA3B2; --faint:#6E7787; --line:#262C36; --hover:#1D222B;
+    --up:#4CC17E; --upbg:rgba(76,193,126,.14); --down:#FF6B5E; --downbg:rgba(255,107,94,.14); --flat:#9AA3B2; --flatbg:#232933;
+    --warn:#F2A85B; --warnbg:rgba(242,168,91,.14); --gold:#E2B654;
+    --pea:#4CC17E; --peabg:rgba(76,193,126,.14); --cto:#6AA6FF; --ctobg:rgba(106,166,255,.15); --av:#FFA45C; --avbg:rgba(255,164,92,.15);
+    --accent:#ECEFF4; --accent-text:#0E1116; --nav:rgba(23,27,34,.86); --shadow:none;
+  }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text)}
 body{font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;
@@ -136,6 +143,13 @@ button{cursor:pointer}
 .ava{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none;letter-spacing:.02em}
 .ava.PEA{background:var(--peabg);color:var(--pea)} .ava.CTO{background:var(--ctobg);color:var(--cto)} .ava.AV{background:var(--avbg);color:var(--av)}
 .ava.none{background:var(--flatbg);color:var(--muted)}
+.ava{position:relative;overflow:hidden}
+.ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:4px;border-radius:inherit}
+.ava.sm{width:30px;height:30px;border-radius:9px;font-size:11px}
+.namewrap{display:flex;align-items:center;gap:10px;min-width:0}
+.namewrap .name{flex:1}
+.tbl .namewrap{gap:12px}
+.x.up{color:var(--up)} .x.down{color:var(--down)}
 .tx .m{flex:1;min-width:0}
 .tx .m .a{font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tx .m .b{font-size:13px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -159,7 +173,7 @@ button{cursor:pointer}
 .month.past .t,.month.plain .t{color:var(--muted)}
 .div{display:flex;align-items:center;gap:12px;padding:15px 18px;border-bottom:1px solid var(--line)}
 .div:last-child{border-bottom:0}
-.div .d{width:58px;flex:none;color:var(--muted);font-size:15px}
+.div .d{width:52px;flex:none;color:var(--muted);font-size:15px}
 .div .m{flex:1;min-width:0}
 .div .m .a{font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .div .m .b{font-size:13px;color:var(--muted);margin-top:2px}
@@ -347,7 +361,9 @@ button{cursor:pointer}
   <div class="wrap" style="max-width:560px;padding:0 20px">
     <h2>Réglages</h2>
     <div class="row-switch"><span>Masquer les montants</span><label class="sw"><input type="checkbox" id="s-hide"><b></b></label></div>
+    <div class="row-switch"><span>Thème</span><div class="seg" id="s-theme"><button data-theme-set="auto">Auto</button><button data-theme-set="light">Clair</button><button data-theme-set="dark">Sombre</button></div></div>
     <div class="row-switch"><span>Grouper par catégorie</span><label class="sw"><input type="checkbox" id="s-group"><b></b></label></div>
+    <div class="row-switch"><span>Catégories triées par valeur</span><label class="sw"><input type="checkbox" id="s-catval"><b></b></label></div>
     <label class="field"><span>URL de l'application Web (Apps Script)</span><input id="s-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label>
     <label class="field"><span>Clé de connexion</span><input id="s-key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <div class="err" id="s-err"></div>
@@ -392,13 +408,22 @@ var LS = {
   del: function(k){ try{ localStorage.removeItem('pf.'+k); }catch(e){} }
 };
 var cfg = LS.get('cfg', null);
-var prefs = Object.assign({hide:false, filter:'ALL', sort:'poids', showSold:false, evo:'TOTAL', tab:'pos', group:true, txAcc:'ALL', txType:'ALL'}, LS.get('prefs', {}));
+var prefs = Object.assign({hide:false, filter:'ALL', sort:'poids', showSold:false, evo:'TOTAL', tab:'pos', group:true, catByValue:false, theme:'auto', txAcc:'ALL', txType:'ALL'}, LS.get('prefs', {}));
 var cache = LS.get('cache', null);
 var DATA = null, M = null, loading = false, lastFetch = 0, offline = false, txq = '';
 var mq = window.matchMedia('(min-width: 1024px)');
 function desk(){ return mq.matches; }
 
 function savePrefs(){ LS.set('prefs', prefs); }
+function applyTheme(){
+  var root = document.documentElement;
+  if(prefs.theme === 'light' || prefs.theme === 'dark') root.setAttribute('data-theme', prefs.theme); else root.removeAttribute('data-theme');
+  var dark = prefs.theme === 'dark' || (prefs.theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelectorAll('meta[name=theme-color]').forEach(function(m){ m.setAttribute('content', dark ? '#0E1116' : '#F4F5F8'); });
+  document.querySelectorAll('#s-theme [data-theme-set]').forEach(function(b){ b.classList.toggle('on', b.dataset.themeSet === (prefs.theme || 'auto')); });
+}
+applyTheme();
+try{ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); }catch(e){}
 var $ = function(id){ return document.getElementById(id); };
 
 // ------------------------------------------------------------------ formats
@@ -451,6 +476,43 @@ function catColor(c){
 }
 var CAT_PLURIEL = {'Action':'Actions', 'Obligation':'Obligations'};
 
+// ------------------------------------------------------------------ logos (Financial Modeling Prep, gratuit, sans clé)
+var LOGO_BASE = 'https://financialmodelingprep.com/image-stock/';
+var PLACE_SUFFIXE = {EPA:'.PA', AMS:'.AS', ETR:'.DE', FRA:'.F', LON:'.L', SWX:'.SW', BIT:'.MI', BME:'.MC', EBR:'.BR', ELI:'.LS', TSE:'.TO', HKG:'.HK'};
+var EMETTEURS = [[/amundi|lyxor/i, 'AMUN.PA'], [/ishares|blackrock/i, 'BLK'], [/xtrackers|dws/i, 'DWS.DE'], [/spdr|state street/i, 'STT'],
+  [/invesco/i, 'IVZ'], [/bnp/i, 'BNP.PA'], [/wisdomtree/i, 'WT'], [/vaneck/i, null]];
+var TG = {};   // ticker -> ticker Google (rempli par build)
+function logoCandidates(ticker, nom, cat){
+  var out = [], tg = TG[ticker] || (String(ticker || '').indexOf(':') > 0 ? ticker : '');
+  if(tg){
+    var p = tg.split(':'), ex = p[0].toUpperCase(), sym = p[1];
+    out.push(sym + (PLACE_SUFFIXE[ex] || ''));
+  } else if(ticker && /^[A-Z.]{1,6}$/.test(ticker)){ out.push(ticker); }
+  if(cat === 'ETF' || /\b(ETF|UCITS)\b/i.test(nom || '')){
+    for(var i = 0; i < EMETTEURS.length; i++){ if(EMETTEURS[i][0].test(nom || '')){ if(EMETTEURS[i][1]) out.push(EMETTEURS[i][1]); break; } }
+  }
+  return out.map(function(x){ return LOGO_BASE + encodeURIComponent(x) + '.png'; });
+}
+function ava(compte, nom, ticker, cat, size){
+  var c = logoCandidates(ticker, nom, cat);
+  var img = c.length ? '<img src="' + c[0] + '" data-next="' + esc(c.slice(1).join('|')) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="logoErr(this)">' : '';
+  return '<span class="ava ' + (compte || 'none') + (size === 'sm' ? ' sm' : '') + '">' + esc(initials(nom)) + img + '</span>';
+}
+window.logoErr = function(img){
+  var next = (img.getAttribute('data-next') || '').split('|').filter(Boolean);
+  if(next.length){ img.setAttribute('data-next', next.slice(1).join('|')); img.src = next[0]; }
+  else img.remove();
+};
+var CAT_ORDER = ['ETF', 'Action', 'Crypto', 'Or', 'Obligation', 'Fonds', 'Autre', 'Assurance vie'];
+/** Tri des catégories : ordre fixe (ETF d'abord) ou par valeur, « Sans catégorie » toujours en dernier. */
+function catSort(a, b, va, vb){
+  if(a === 'Sans catégorie') return 1; if(b === 'Sans catégorie') return -1;
+  if(prefs.catByValue) return vb - va;
+  var ia = CAT_ORDER.indexOf(a), ib = CAT_ORDER.indexOf(b);
+  if(ia < 0) ia = CAT_ORDER.length - 0.5; if(ib < 0) ib = CAT_ORDER.length - 0.5;
+  return ia !== ib ? ia - ib : vb - va;
+}
+
 // ------------------------------------------------------------------ modèle
 var ACCS = ['PEA','CTO','AV'];
 function build(data){
@@ -458,11 +520,13 @@ function build(data){
   (data.positions || []).forEach(function(p){ if(isN(p.taux) && p.devise && p.devise !== 'EUR') fx[p.devise] = p.taux; });
 
   var acc = {}; ACCS.concat('ALL').forEach(function(k){ acc[k] = {value:0, cost:0, latent:0, realized:0, frais:0, missing:0, day:0, hasDay:false, n:0}; });
-  var active = [], sold = [], names = {};
+  var active = [], sold = [], names = {}, cats = {};
 
   (data.positions || []).forEach(function(p, i){
     if(ACCS.indexOf(p.compte) < 0) return;
     names[p.ticker] = p.nom;
+    if(p.tickerGoogle) TG[p.ticker] = p.tickerGoogle;
+    if(p.categorie) cats[p.ticker] = p.categorie;
     var q = isN(p.qty) ? p.qty : 0;
     var cost = isN(p.cout) ? p.cout : (isN(p.pru) && q ? p.pru * q : 0);
     var value = q > 1e-9 ? (isN(p.valeur) ? p.valeur : null) : 0;
@@ -529,13 +593,13 @@ function build(data){
   var tx = (data.transactions || []).map(function(t, i){
     var type = /vente/i.test(t.type) ? 'Vente' : 'Achat';
     var m = isN(t.montant) ? t.montant : null;
-    return {id:'t'+i, date:t.date, compte:t.compte, type:type, nom:t.nom || names[t.ticker] || t.ticker, ticker:t.ticker,
+    return {id:'t'+i, date:t.date, compte:t.compte, type:type, nom:t.nom || names[t.ticker] || t.ticker, ticker:t.ticker, cat:cats[t.ticker] || '',
       devise:t.devise || 'EUR', qty:t.qty, prix:t.prix, taux:t.taux, frais:t.frais, montant:m,
       signed: m === null ? null : (type === 'Vente' ? m : -m)};
   });
   pastAll.forEach(function(d, i){
     if(d.total === null) return;
-    tx.push({id:'d'+i, date:d.date, compte:d.compte, type:'Dividende', nom:d.nom, ticker:d.ticker, devise:d.devise,
+    tx.push({id:'d'+i, date:d.date, compte:d.compte, type:'Dividende', nom:d.nom, ticker:d.ticker, cat:cats[d.ticker] || '', devise:d.devise,
       qty:d.qty, prix:d.montant, taux:d.rate, frais:0, montant:d.total, signed:d.total});
   });
   tx.sort(function(a, b){ return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
@@ -565,7 +629,7 @@ function groups(items){
   });
   return Object.keys(map).map(function(k){ var g = map[k]; g.perf = g.cost ? (g.value - g.cost) / g.cost : null;
     g.items.sort(SORTERS[prefs.sort] || SORTERS.poids); return g; })
-    .sort(function(a, b){ return a.name === 'Sans catégorie' ? 1 : b.name === 'Sans catégorie' ? -1 : b.value - a.value; });
+    .sort(function(a, b){ return catSort(a.name, b.name, a.value, b.value); });
 }
 function groupHead(g){
   return '<div class="group-h"><div class="n"><span class="dot" style="background:' + catColor(g.name) + '"></span>' +
@@ -576,7 +640,7 @@ function groupHead(g){
 function allocHtml(items, total){
   var cats = {};
   items.forEach(function(it){ if(isN(it.value) && it.value > 0) cats[it.cat] = (cats[it.cat] || 0) + it.value; });
-  var keys = Object.keys(cats).sort(function(a, b){ return cats[b] - cats[a]; });
+  var keys = Object.keys(cats).sort(function(a, b){ return catSort(a, b, cats[a], cats[b]); });
   if(!keys.length || !total) return '';
   var onlyNone = keys.length === 1 && keys[0] === 'Sans catégorie';
   if(onlyNone) return '';
@@ -639,7 +703,7 @@ function coursLabel(it){
 }
 function posCard(it, total, f){
   var h = '<div class="pos" data-id="' + it.id + '">';
-  h += '<div class="r"><div class="name">' + esc(it.nom) + '</div><div class="val">' + eur(it.value) + '</div></div>';
+  h += '<div class="r" style="align-items:center"><div class="namewrap">' + ava(it.compte, it.nom, it.ticker, it.cat, 'sm') + '<div class="name">' + esc(it.nom) + '</div></div><div class="val">' + eur(it.value) + '</div></div>';
   if(it.kind === 'av'){
     h += '<div class="grid3"><div class="stat"><div class="k">Versé net</div><div class="v">' + eur(it.cost) + '</div></div></div>';
   } else {
@@ -661,16 +725,16 @@ function pill(it, sm){
 }
 function details(it){
   var rows = it.kind === 'av'
-    ? [['Versé', eur(it.verse)], ['Racheté', eur(it.rachete)], ['Valeur', eur(it.value)], ['Plus-value', seur(it.latent)]]
+    ? [['Versé', eur(it.verse)], ['Racheté', eur(it.rachete)], ['Valeur', eur(it.value)], ['Plus-value', seur(it.latent), cls(it.latent)]]
     : [['Coût des positions', eur(it.cost)], ['Total investi', eur(it.investi)], ['Frais cumulés', eur(it.frais)], ['Ventes encaissées', eur(it.ventes)],
-       ['Plus-value réalisée', seur(it.realized)], [it.devise !== 'EUR' ? 'Taux ' + it.devise + ' → €' : 'Devise', it.devise !== 'EUR' && isN(it.taux) ? fNum.format(it.taux) : 'EUR'],
+       ['Plus-value réalisée', seur(it.realized), cls(it.realized)], [it.devise !== 'EUR' ? 'Taux ' + it.devise + ' → €' : 'Devise', it.devise !== 'EUR' && isN(it.taux) ? fNum.format(it.taux) : 'EUR'],
        ['Source du cours', it.source === 'auto' ? 'Auto (' + esc(it.tickerGoogle) + ')' : 'Saisie manuelle'], ['Cours manuel', cur(it.coursManuel, it.devise)]];
-  return rows.map(function(r){ return '<div class="k">' + r[0] + '</div><div class="x">' + r[1] + '</div>'; }).join('');
+  return rows.map(function(r){ return '<div class="k">' + r[0] + '</div><div class="x' + (r[2] ? ' ' + r[2] : '') + '">' + r[1] + '</div>'; }).join('');
 }
 function soldCard(it){
   var base = (it.investi || 0) - it.cost;
   var perf = base ? it.realized / base : null;
-  return '<div class="pos" data-id="' + it.id + '"><div class="r"><div class="name">' + esc(it.nom) + '</div>' +
+  return '<div class="pos" data-id="' + it.id + '"><div class="r" style="align-items:center"><div class="namewrap">' + ava(it.compte, it.nom, it.ticker, it.cat, 'sm') + '<div class="name">' + esc(it.nom) + '</div></div>' +
     '<span class="pill ' + cls(it.realized) + '">' + seur(it.realized) + (isN(perf) ? ' (' + spct(perf) + ')' : '') + '</span></div>' +
     '<div class="r c"><div class="meta2"><span class="tag ' + it.compte + '">' + it.compte + '</span><span class="tk">' + esc(it.ticker) + '</span></div>' +
     '<div class="meta2">Encaissé ' + eur(it.ventes) + '</div></div><div class="det">' + details(it) + '</div></div>';
@@ -687,7 +751,7 @@ function posTable(G, total, f){
       var src = it.kind === 'pos' ? (it.check ? ' <span class="pill flat sm" style="color:var(--warn);background:var(--warnbg)">à vérifier</span>' :
         it.source === 'manuel' ? ' <span class="sub" style="display:inline">· manuel</span>' : '') : '';
       h += '<tr class="row" data-id="' + it.id + '">' +
-        '<td><div class="nm">' + esc(it.nom) + '</div><div class="sub"><span class="tag ' + it.compte + '">' + it.compte + '</span> ' + esc(it.ticker || '') + '</div></td>' +
+        '<td><div class="namewrap">' + ava(it.compte, it.nom, it.ticker, it.cat, 'sm') + '<div><div class="nm">' + esc(it.nom) + '</div><div class="sub"><span class="tag ' + it.compte + '">' + it.compte + '</span> ' + esc(it.ticker || '') + '</div></div></div></td>' +
         '<td>' + (it.kind === 'av' ? '—' : cur(it.cours, it.devise) + src) + '</td>' +
         '<td class="' + cls(it.varJour) + '">' + (isN(it.varJour) ? spct(it.varJour) : '—') + '</td>' +
         '<td>' + (it.kind === 'av' ? '—' : qty(it.qty)) + '</td>' +
@@ -753,7 +817,7 @@ function txList(all){
       return head + '<div class="card list"><table class="tbl"><thead><tr><th>Date</th><th>Opération</th><th style="text-align:left">Titre</th><th>Quantité</th><th>Prix</th><th>Taux</th><th>Frais</th><th>Montant</th></tr></thead><tbody>' +
         m.items.map(function(t){
           return '<tr><td>' + dShort(t.date) + '</td><td>' + t.type + '</td>' +
-            '<td style="text-align:left"><span class="tag ' + (t.compte || 'none') + '">' + esc(t.compte || '—') + '</span> <b>' + esc(t.nom) + '</b> <span class="sub" style="display:inline">' + esc(t.ticker) + '</span></td>' +
+            '<td style="text-align:left"><div class="namewrap">' + ava(t.compte, t.nom, t.ticker, t.cat, 'sm') + '<div><b>' + esc(t.nom) + '</b> <span class="sub" style="display:inline">' + esc(t.ticker) + '</span><div class="sub"><span class="tag ' + (t.compte || 'none') + '">' + esc(t.compte || '—') + '</span></div></div></div></td>' +
             '<td>' + qty(t.qty) + '</td><td>' + cur(t.prix, t.devise) + '</td><td>' + (t.devise !== 'EUR' && isN(t.taux) ? fNum.format(t.taux) : '—') + '</td>' +
             '<td>' + eur(t.frais) + '</td><td class="amt' + (t.signed > 0 ? ' in' : '') + '"><b>' + seur(t.signed) + '</b></td></tr>';
         }).join('') + '</tbody></table></div>';
@@ -761,11 +825,11 @@ function txList(all){
     return head + '<div class="card list">' + m.items.map(function(t){
       var b = t.type + ' · ' + qty(t.qty) + ' × ' + cur(t.prix, t.devise);
       var det = [['Date', dLong(t.date)], ['Compte', esc(t.compte || '—')], ['Quantité', qty(t.qty)], ['Prix unitaire', cur(t.prix, t.devise)],
-        ['Taux → €', t.devise !== 'EUR' && isN(t.taux) ? fNum.format(t.taux) : '—'], ['Frais', eur(t.frais)], ['Montant', seur(t.signed)], ['Ticker', esc(t.ticker)]];
-      return '<div class="tx"><div class="ava ' + (t.compte || 'none') + '">' + esc(initials(t.nom)) + '</div>' +
+        ['Taux → €', t.devise !== 'EUR' && isN(t.taux) ? fNum.format(t.taux) : '—'], ['Frais', eur(t.frais)], ['Montant', seur(t.signed), t.signed > 0 ? 'up' : ''], ['Ticker', esc(t.ticker)]];
+      return '<div class="tx">' + ava(t.compte, t.nom, t.ticker, t.cat) +
         '<div class="m"><div class="a">' + esc(t.nom) + '</div><div class="b">' + b + '</div></div>' +
         '<div class="x"><div class="amt' + (t.signed > 0 ? ' in' : '') + '">' + seur(t.signed) + '</div><div class="d">' + dShort(t.date) + '</div></div>' +
-        '<div class="det">' + det.map(function(r){ return '<div class="k">' + r[0] + '</div><div class="x">' + r[1] + '</div>'; }).join('') + '</div></div>';
+        '<div class="det">' + det.map(function(r){ return '<div class="k">' + r[0] + '</div><div class="x' + (r[2] ? ' ' + r[2] : '') + '">' + r[1] + '</div>'; }).join('') + '</div></div>';
     }).join('') + '</div>';
   }).join('');
 }
@@ -806,8 +870,8 @@ function divGroups(list, past){
     var y = +m.k.slice(0, 4), mo = +m.k.slice(5, 7) - 1;
     return '<div class="month' + (past ? ' past' : '') + '"><h3>' + MOIS_L[mo] + ' ' + y + '</h3><span class="t">' + eur(m.total) + '</span></div>' +
       '<div class="card list">' + m.items.map(function(d){
-        var b = qty(d.qty) + ' × ' + cur(d.montant, d.devise) + ' par action';
-        return '<div class="div"><div class="d">' + dShort(d.date) + '</div><div class="m"><div class="a">' + esc(d.nom) + '</div>' +
+        var b = qty(d.qty) + ' × ' + cur(d.montant, d.devise);
+        return '<div class="div"><div class="d">' + dShort(d.date) + '</div>' + ava(d.compte, d.nom, d.ticker, '', 'sm') + '<div class="m"><div class="a">' + esc(d.nom) + '</div>' +
           '<div class="b">' + (d.compte ? '<span class="tag ' + d.compte + '">' + d.compte + '</span> ' : '') + b + '</div></div>' +
           '<div class="x">' + (d.total === null ? cur(d.montant * d.qty, d.devise) : eur(d.total)) + '</div></div>';
       }).join('') + '</div>';
@@ -984,7 +1048,7 @@ $('b-eye').onclick = function(){ prefs.hide = !prefs.hide; savePrefs(); render()
 $('b-refresh').onclick = function(){ load(false); };
 
 function openSheet(){
-  $('s-hide').checked = prefs.hide; $('s-group').checked = prefs.group;
+  $('s-hide').checked = prefs.hide; $('s-group').checked = prefs.group; $('s-catval').checked = prefs.catByValue; applyTheme();
   $('s-url').value = cfg && cfg.url || ''; $('s-key').value = cfg && cfg.key || ''; $('s-err').textContent = '';
   $('sheet-bg').classList.add('show'); $('sheet').classList.add('show');
 }
@@ -993,6 +1057,8 @@ $('b-settings').onclick = openSheet; $('sheet-bg').onclick = closeSheet; $('s-cl
 document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeSheet(); });
 $('s-hide').onchange = function(){ prefs.hide = this.checked; savePrefs(); render(); };
 $('s-group').onchange = function(){ prefs.group = this.checked; savePrefs(); render(); };
+$('s-catval').onchange = function(){ prefs.catByValue = this.checked; savePrefs(); render(); };
+$('s-theme').addEventListener('click', function(e){ var b = e.target.closest('[data-theme-set]'); if(!b) return; prefs.theme = b.dataset.themeSet; savePrefs(); applyTheme(); render(); });
 $('s-save').onclick = function(){
   var u = $('s-url').value.trim(), k = $('s-key').value.trim(), err = checkUrl(u);
   if(err){ $('s-err').textContent = err; return; }
