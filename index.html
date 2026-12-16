@@ -62,6 +62,9 @@ button{cursor:pointer}
 
 .banner{margin:6px 0 10px;padding:10px 14px;border-radius:14px;background:var(--flatbg);color:var(--muted);font-size:13px}
 .banner.warn{background:var(--warnbg);color:var(--warn)}
+.update{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 10px;padding:10px 12px 10px 14px;border-radius:14px;
+  background:var(--accent);color:var(--accent-text);font-size:14px;font-weight:600}
+.update button{border:0;border-radius:10px;padding:7px 12px;background:var(--accent-text);color:var(--accent);font-weight:700;font-size:13px;flex:none}
 
 /* Cartes */
 .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)}
@@ -145,12 +148,14 @@ button{cursor:pointer}
 .ava.none{background:var(--flatbg);color:var(--muted)}
 .ava{position:relative;overflow:hidden}
 .ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:8px}
-.ava.lg{background:transparent;color:transparent}
-.logo-tile .ava.lg{background:#fff}
-.logo-tile .ava.lg img{padding:4px;border-radius:inherit}
+.ava.logo-on{background:transparent;color:transparent}
+.logo-tile .ava.logo-on{background:#fff}
+.logo-tile .ava.logo-on img{padding:4px;border-radius:inherit}
 .ava.sm{width:30px;height:30px;border-radius:9px;font-size:11px}
 .namewrap{display:flex;align-items:center;gap:10px;min-width:0}
-.namewrap .name{flex:1}
+.namewrap .name{flex:1;line-height:1.15;padding-top:2px}
+.pos .r.r1{align-items:center}
+.pos .r.r1 .val{line-height:1.15;padding-top:2px}
 .tbl .namewrap{gap:12px}
 .x.up{color:var(--up)} .x.down{color:var(--down)}
 .tx .m{flex:1;min-width:0}
@@ -340,6 +345,7 @@ button{cursor:pointer}
   </header>
 
   <main class="wrap">
+    <div id="update"></div>
     <div id="banner"></div>
     <section class="view on" id="v-pos"></section>
     <section class="view" id="v-tx"></section>
@@ -405,7 +411,7 @@ button{cursor:pointer}
 <script>
 (function(){
 "use strict";
-var APP_VERSION = '1.7';
+var APP_VERSION = '1.9';
 
 // ------------------------------------------------------------------ stockage
 var LS = {
@@ -495,8 +501,8 @@ function logoLocal(ticker){
 }
 function logoCandidates(ticker, nom, cat){
   var local = logoLocal(ticker);
-  // ETF : ton logo pour ce ticker s'il existe, sinon le logo ETF commun (logos/_ETF.png)
-  if(cat === 'ETF' || /\b(ETF|UCITS)\b/i.test(nom || '')) return local.concat('_ETF.png', 'logos/_ETF.png');
+  // ETF : ton logo pour ce ticker s'il existe, sinon le logo ETF commun (logo-etf.png)
+  if(cat === 'ETF' || /\b(ETF|UCITS)\b/i.test(nom || '')) return local.concat('logo-etf.png', 'logos/logo-etf.png');   // pas de « _ » : GitHub Pages ignore ces fichiers
   var out = [], tg = TG[ticker] || (String(ticker || '').indexOf(':') > 0 ? ticker : '');
   if(tg){
     var p = tg.split(':'), ex = p[0].toUpperCase(), sym = p[1];
@@ -511,7 +517,7 @@ function ava(compte, nom, ticker, cat, size){
   var img = c.length ? '<img src="' + c[0] + '" data-next="' + esc(c.slice(1).join('|')) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onload="logoOk(this)" onerror="logoErr(this)">' : '';
   return '<span class="ava ' + (compte || 'none') + (size === 'sm' ? ' sm' : '') + '">' + esc(initials(nom)) + img + '</span>';
 }
-window.logoOk = function(img){ img.parentNode.classList.add('lg'); };
+window.logoOk = function(img){ img.parentNode.classList.add('logo-on'); };
 window.logoErr = function(img){
   var next = (img.getAttribute('data-next') || '').split('|').filter(Boolean);
   if(next.length){ img.setAttribute('data-next', next.slice(1).join('|')); img.src = next[0]; }
@@ -717,7 +723,7 @@ function coursLabel(it){
 }
 function posCard(it, total, f){
   var h = '<div class="pos" data-id="' + it.id + '">';
-  h += '<div class="r" style="align-items:center"><div class="namewrap">' + ava(it.compte, it.nom, it.ticker, it.cat, 'sm') + '<div class="name">' + esc(it.nom) + '</div></div><div class="val">' + eur(it.value) + '</div></div>';
+  h += '<div class="r r1"><div class="namewrap">' + ava(it.compte, it.nom, it.ticker, it.cat, 'sm') + '<div class="name">' + esc(it.nom) + '</div></div><div class="val">' + eur(it.value) + '</div></div>';
   if(it.kind === 'av'){
     h += '<div class="grid3"><div class="stat"><div class="k">Versé net</div><div class="v">' + eur(it.cost) + '</div></div></div>';
   } else {
@@ -748,7 +754,7 @@ function details(it){
 function soldCard(it){
   var base = (it.investi || 0) - it.cost;
   var perf = base ? it.realized / base : null;
-  return '<div class="pos" data-id="' + it.id + '"><div class="r" style="align-items:center"><div class="namewrap">' + ava(it.compte, it.nom, it.ticker, it.cat, 'sm') + '<div class="name">' + esc(it.nom) + '</div></div>' +
+  return '<div class="pos" data-id="' + it.id + '"><div class="r r1"><div class="namewrap">' + ava(it.compte, it.nom, it.ticker, it.cat, 'sm') + '<div class="name">' + esc(it.nom) + '</div></div>' +
     '<span class="pill ' + cls(it.realized) + '">' + seur(it.realized) + (isN(perf) ? ' (' + spct(perf) + ')' : '') + '</span></div>' +
     '<div class="r c"><div class="meta2"><span class="tag ' + it.compte + '">' + it.compte + '</span><span class="tk">' + esc(it.ticker) + '</span></div>' +
     '<div class="meta2">Encaissé ' + eur(it.ventes) + '</div></div><div class="det">' + details(it) + '</div></div>';
@@ -1157,6 +1163,23 @@ function demo(){
     ],
     evolution:evo, frais:{PEA:38.20, CTO:21.70}};
 }
+
+// ------------------------------------------------------------------ mises à jour de l'app
+var lastCheck = 0;
+function checkUpdate(){
+  if(location.protocol === 'file:' || Date.now() - lastCheck < 60000) return;
+  lastCheck = Date.now();
+  fetch(location.pathname + '?check=' + Date.now(), {cache:'no-store'})
+    .then(function(r){ return r.ok ? r.text() : ''; })
+    .then(function(t){
+      var m = /APP_VERSION = '([0-9.]+)'/.exec(t || '');
+      if(!m || m[1] === APP_VERSION) return;
+      $('update').innerHTML = '<div class="update"><span>Nouvelle version disponible (' + esc(m[1]) + ')</span><button id="b-update">Mettre à jour</button></div>';
+      $('b-update').onclick = function(){ location.replace(location.pathname + '?v=' + m[1] + '-' + Date.now()); };
+    }).catch(function(){});
+}
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') checkUpdate(); });
+setTimeout(checkUpdate, 1500);
 
 // ------------------------------------------------------------------ démarrage
 if(!cfg){ showSetup(); }
