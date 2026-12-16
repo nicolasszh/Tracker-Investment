@@ -374,6 +374,7 @@ button{cursor:pointer}
     <button class="btn" id="s-save">Enregistrer et actualiser</button>
     <button class="btn ghost" id="s-close">Fermer</button>
     <button class="btn danger" id="s-reset">Se déconnecter</button>
+    <div class="help" style="text-align:center;margin-top:10px" id="s-version"></div>
   </div>
 </div>
 
@@ -404,6 +405,7 @@ button{cursor:pointer}
 <script>
 (function(){
 "use strict";
+var APP_VERSION = '1.5';
 
 // ------------------------------------------------------------------ stockage
 var LS = {
@@ -428,6 +430,7 @@ function applyTheme(){
   document.querySelectorAll('#s-theme [data-theme-set]').forEach(function(b){ b.classList.toggle('on', b.dataset.themeSet === (prefs.theme || 'auto')); });
 }
 applyTheme();
+document.getElementById('s-version').textContent = 'Version ' + APP_VERSION;
 try{ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); }catch(e){}
 var $ = function(id){ return document.getElementById(id); };
 
@@ -485,15 +488,21 @@ var CAT_PLURIEL = {'Action':'Actions', 'Obligation':'Obligations'};
 var LOGO_BASE = 'https://financialmodelingprep.com/image-stock/';
 var PLACE_SUFFIXE = {EPA:'.PA', AMS:'.AS', ETR:'.DE', FRA:'.F', LON:'.L', SWX:'.SW', BIT:'.MI', BME:'.MC', EBR:'.BR', ELI:'.LS', TSE:'.TO', HKG:'.HK'};
 var TG = {};   // ticker -> ticker Google (rempli par build)
+function logoLocal(ticker){
+  var t = String(ticker || '').split(':').pop().replace(/[^A-Za-z0-9._-]/g, '').toUpperCase();
+  return t ? 'logos/' + t + '.png' : null;
+}
 function logoCandidates(ticker, nom, cat){
-  if(cat === 'ETF' || /\b(ETF|UCITS)\b/i.test(nom || '')) return [];   // pas de logo pour les ETF : initiales
+  var local = logoLocal(ticker);
+  if(cat === 'ETF' || /\b(ETF|UCITS)\b/i.test(nom || '')) return local ? [local] : [];   // ETF : seulement un logo déposé par toi
   var out = [], tg = TG[ticker] || (String(ticker || '').indexOf(':') > 0 ? ticker : '');
   if(tg){
     var p = tg.split(':'), ex = p[0].toUpperCase(), sym = p[1];
     out.push(sym + (PLACE_SUFFIXE[ex] || ''));
   } else if(ticker && /^[A-Z.]{1,6}$/.test(ticker)){ out.push(ticker); }
 
-  return out.map(function(x){ return LOGO_BASE + encodeURIComponent(x) + '.png'; });
+  out = out.map(function(x){ return LOGO_BASE + encodeURIComponent(x) + '.png'; });
+  return local ? [local].concat(out) : out;
 }
 function ava(compte, nom, ticker, cat, size){
   var c = logoCandidates(ticker, nom, cat);
