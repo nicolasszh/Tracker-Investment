@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Patrimoine</title>
+<title>Portefeuille</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Patrimoine">
+<meta name="apple-mobile-web-app-title" content="Portefeuille">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#F4F5F8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0E1116" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#15181C" media="(prefers-color-scheme: dark)">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -21,23 +21,24 @@
   --warn:#B4610E; --warnbg:#FCEFD9; --gold:#A7740F;
   --pea:#1A8A4A; --peabg:#E2F3E8; --cto:#1F6BD1; --ctobg:#E3EDFB; --av:#D06A12; --avbg:#FCEBDA;
   --accent:#0F1B2D; --accent-text:#FFFFFF; --nav:rgba(255,255,255,.86); --shadow:0 1px 2px rgba(15,27,45,.04),0 4px 16px rgba(15,27,45,.04);
-  --radius:20px;
+  --radius:20px; --field:#FFFFFF; --fb:#E7E9EE;
 }
+/* Sombre : gris anthracite contrasté, la même palette que Trading App */
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#0E1116; --card:#171B22; --text:#ECEFF4; --muted:#9AA3B2; --faint:#6E7787; --line:#262C36; --hover:#1D222B;
-    --up:#4CC17E; --upbg:rgba(76,193,126,.14); --down:#FF6B5E; --downbg:rgba(255,107,94,.14); --flat:#9AA3B2; --flatbg:#232933;
-    --warn:#F2A85B; --warnbg:rgba(242,168,91,.14); --gold:#E2B654;
-    --pea:#4CC17E; --peabg:rgba(76,193,126,.14); --cto:#6AA6FF; --ctobg:rgba(106,166,255,.15); --av:#FFA45C; --avbg:rgba(255,164,92,.15);
-    --accent:#ECEFF4; --accent-text:#0E1116; --nav:rgba(23,27,34,.86); --shadow:none;
+    --bg:#15181C; --card:#1F2327; --text:#F3F5F7; --muted:#A6ADB5; --faint:#7D858D; --line:#363C42; --hover:#292E33;
+    --up:#4FCB85; --upbg:rgba(79,203,133,.15); --down:#FF7F78; --downbg:rgba(255,127,120,.15); --flat:#A6ADB5; --flatbg:#292E33;
+    --warn:#F2A85B; --warnbg:rgba(242,168,91,.15); --gold:#E2B654;
+    --pea:#4FCB85; --peabg:rgba(79,203,133,.15); --cto:#6DB5F8; --ctobg:rgba(109,181,248,.16); --av:#FFA45C; --avbg:rgba(255,164,92,.16);
+    --accent:#D3DBE3; --accent-text:#15181C; --nav:rgba(31,35,39,.9); --shadow:none; --field:#2F353B; --fb:#545D66;
   }
 }
 :root[data-theme="dark"]{
-    --bg:#0E1116; --card:#171B22; --text:#ECEFF4; --muted:#9AA3B2; --faint:#6E7787; --line:#262C36; --hover:#1D222B;
-    --up:#4CC17E; --upbg:rgba(76,193,126,.14); --down:#FF6B5E; --downbg:rgba(255,107,94,.14); --flat:#9AA3B2; --flatbg:#232933;
-    --warn:#F2A85B; --warnbg:rgba(242,168,91,.14); --gold:#E2B654;
-    --pea:#4CC17E; --peabg:rgba(76,193,126,.14); --cto:#6AA6FF; --ctobg:rgba(106,166,255,.15); --av:#FFA45C; --avbg:rgba(255,164,92,.15);
-    --accent:#ECEFF4; --accent-text:#0E1116; --nav:rgba(23,27,34,.86); --shadow:none;
+    --bg:#15181C; --card:#1F2327; --text:#F3F5F7; --muted:#A6ADB5; --faint:#7D858D; --line:#363C42; --hover:#292E33;
+    --up:#4FCB85; --upbg:rgba(79,203,133,.15); --down:#FF7F78; --downbg:rgba(255,127,120,.15); --flat:#A6ADB5; --flatbg:#292E33;
+    --warn:#F2A85B; --warnbg:rgba(242,168,91,.15); --gold:#E2B654;
+    --pea:#4FCB85; --peabg:rgba(79,203,133,.15); --cto:#6DB5F8; --ctobg:rgba(109,181,248,.16); --av:#FFA45C; --avbg:rgba(255,164,92,.16);
+    --accent:#D3DBE3; --accent-text:#15181C; --nav:rgba(31,35,39,.9); --shadow:none; --field:#2F353B; --fb:#545D66;
   }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text)}
@@ -229,7 +230,7 @@ button{cursor:pointer}
 .sheet h2,.setup h2{font-size:22px;margin:4px 0 14px;letter-spacing:-.01em}
 .field{display:block;margin-bottom:12px}
 .field span{display:block;font-size:13px;color:var(--muted);margin:0 4px 6px}
-.field input{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:15px;outline:none}
+.field input{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--fb);background:var(--field);color:var(--text);font-size:15px;outline:none}
 .field input:focus{border-color:var(--text)}
 .btn{width:100%;border:0;border-radius:14px;padding:14px;font-weight:650;font-size:16px;background:var(--accent);color:var(--accent-text)}
 .btn.ghost{background:var(--card);color:var(--text);box-shadow:var(--shadow);margin-top:8px}
@@ -264,7 +265,7 @@ button{cursor:pointer}
 .fsheet .seg{display:flex;width:100%}
 .fsheet .seg button{flex:1;padding:9px 6px;font-size:14px}
 .fsheet .lbl{display:block;font-size:13px;color:var(--muted);margin:14px 4px 6px}
-.fsheet select,.fsheet input.in{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:16px;outline:none;color:var(--text);-webkit-appearance:none;appearance:none}
+.fsheet select,.fsheet input.in{width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--fb);background:var(--field);font-size:16px;outline:none;color:var(--text);-webkit-appearance:none;appearance:none}
 .fsheet select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
   background-position:calc(100% - 20px) 55%,calc(100% - 14px) 55%;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px}
 .fsheet input.in:focus,.fsheet select:focus{border-color:var(--text)}
@@ -441,7 +442,7 @@ button{cursor:pointer}
 <body>
 
 <aside class="side">
-  <div class="brand"><img src="icon-180.png" alt="">Patrimoine</div>
+  <div class="brand"><img src="icon-180.png" alt="">Portefeuille</div>
   <button data-tab="pos"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M8 14h4"/></svg>Portefeuille</button>
   <button data-tab="tx"><svg viewBox="0 0 24 24"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg>Transactions</button>
   <button data-tab="div"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Dividendes</button>
@@ -546,7 +547,7 @@ button{cursor:pointer}
 <script>
 (function(){
 "use strict";
-var APP_VERSION = '2.3';
+var APP_VERSION = '2.4';
 
 // ------------------------------------------------------------------ stockage
 var LS = {
@@ -566,7 +567,7 @@ function applyTheme(){
   var root = document.documentElement;
   if(prefs.theme === 'light' || prefs.theme === 'dark') root.setAttribute('data-theme', prefs.theme); else root.removeAttribute('data-theme');
   var dark = prefs.theme === 'dark' || (prefs.theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  document.querySelectorAll('meta[name=theme-color]').forEach(function(m){ m.setAttribute('content', dark ? '#0E1116' : '#F4F5F8'); });
+  document.querySelectorAll('meta[name=theme-color]').forEach(function(m){ m.setAttribute('content', dark ? '#15181C' : '#F4F5F8'); });
   document.body.classList.toggle('logo-tile', !!prefs.logoTile);
   document.querySelectorAll('#s-theme [data-theme-set]').forEach(function(b){ b.classList.toggle('on', b.dataset.themeSet === (prefs.theme || 'auto')); });
   document.querySelectorAll('#s-earn [data-earn]').forEach(function(b){ b.classList.toggle('on', +b.dataset.earn === +prefs.earnDays); });
