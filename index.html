@@ -548,7 +548,7 @@ button{cursor:pointer}
 <script>
 (function(){
 "use strict";
-var APP_VERSION = '2.5';
+var APP_VERSION = '2.6';
 
 // ------------------------------------------------------------------ stockage
 var LS = {
@@ -738,9 +738,10 @@ function build(data){
     var q = isN(d.qty) ? d.qty : match.reduce(function(s, p){ return s + (p.qty || 0); }, 0);
     var rate = d.devise === 'EUR' ? 1 : (fx[d.devise] || null);
     var nom = d.nom || (match[0] && match[0].nom) || d.ticker;
+    var brut = rate === null || !isN(d.montant) ? null : d.montant * q * rate;
     return {date:d.date, compte:d.compte || (match[0] && match[0].compte) || '', nom:nom, ticker:d.ticker, montant:d.montant, devise:d.devise,
-      qty:q, rate:rate, total: rate === null ? null : d.montant * q * rate};
-  }).filter(function(d){ return d.qty > 0; }).sort(function(a, b){ return a.date < b.date ? -1 : 1; });
+      qty:q, rate:rate, net:isN(d.net) ? d.net : null, total: isN(d.net) ? d.net : brut};   // net reçu (avis du courtier) sinon estimation brute
+  }).filter(function(d){ return d.qty > 0 || d.net !== null; }).sort(function(a, b){ return a.date < b.date ? -1 : 1; });
   var upcoming = divs.filter(function(d){ return d.date >= today; });
   var pastAll = divs.filter(function(d){ return d.date < today; });
   var past = pastAll.filter(function(d){ return d.date >= ago1y; }).reverse();
@@ -1047,7 +1048,7 @@ function renderDiv(){
   h += '<div class="card kpi"><div class="l">Reçus sur 12 mois</div><div class="v">' + eur(D.rec) + '</div><div class="s">' + D.past.length + ' versement' + (D.past.length > 1 ? 's' : '') + '</div></div>';
   h += '</div>';
   if(!D.upcoming.length && !D.past.length){
-    h += '<div class="card empty">Aucun dividende pour l\'instant.<br><br>Ajoute-les dans l\'onglet <b>Dividendes</b> de ton Google Sheets : date, compte, ticker et montant par action.</div>';
+    h += '<div class="card empty">Aucun dividende pour l\'instant.<br><br>Ajoute-les avec le bouton <b>+</b> : pour un dividende déjà versé, il suffit du montant net reçu indiqué sur l\'avis de ton courtier.</div>';
     el.innerHTML = h; return;
   }
   var up = D.upcoming.length ? divGroups(D.upcoming, false) : '<div class="card empty">Aucun dividende annoncé.</div>';
@@ -1072,10 +1073,11 @@ function divGroups(list, past){
     var y = +m.k.slice(0, 4), mo = +m.k.slice(5, 7) - 1;
     return '<div class="month' + (past ? ' past' : '') + '"><h3>' + MOIS_L[mo] + ' ' + y + '</h3><span class="t">' + eur(m.total) + '</span></div>' +
       '<div class="card list">' + m.items.map(function(d){
-        var b = qty(d.qty) + ' × ' + cur(d.montant, d.devise);
+        var b = d.net !== null ? 'net reçu' + (isN(d.montant) && d.qty ? ' · ' + qty(d.qty) + ' × ' + cur(d.montant, d.devise) + ' brut' : '') :
+          qty(d.qty) + ' × ' + cur(d.montant, d.devise) + (past ? ' · brut' : '');
         return '<div class="div"><div class="d">' + dShort(d.date) + '</div>' + ava(d.compte, d.nom, d.ticker, '', 'sm') + '<div class="m"><div class="a">' + esc(d.nom) + '</div>' +
           '<div class="b">' + (d.compte ? '<span class="tag ' + d.compte + '">' + d.compte + '</span> ' : '') + b + '</div></div>' +
-          '<div class="x">' + (d.total === null ? cur(d.montant * d.qty, d.devise) : eur(d.total)) + '</div></div>';
+          '<div class="x">' + (d.total === null ? (isN(d.montant) ? cur(d.montant * d.qty, d.devise) : '—') : eur(d.total)) + '</div></div>';
       }).join('') + '</div>';
   }).join('');
 }
@@ -1408,7 +1410,7 @@ var ERR = {
   requete: 'Requête invalide.', action: 'Action inconnue : le script n\'est peut-être pas à jour.'
 };
 var CHAMPS = {compte:'le compte', type:'le type', ticker:'le ticker', devise:'la devise', date:'la date', quantite:'la quantité',
-  prix:'le prix', frais:'les frais', taux:'le taux de change', montant:'le montant', titre:'le titre (introuvable sur ce compte : impossible de le vendre)'};
+  prix:'le prix', frais:'les frais', net:'le montant net reçu', taux:'le taux de change', montant:'le montant', titre:'le titre (introuvable sur ce compte : impossible de le vendre)'};
 
 function rememberPin(p){ PIN = p; clearTimeout(pinT); pinT = setTimeout(function(){ PIN = null; }, 120000); }
 function num(v){ var t = String(v == null ? '' : v).trim().replace(/[\s  ]/g, '').replace(',', '.'); return t === '' ? NaN : Number(t); }
@@ -1451,7 +1453,7 @@ function openForm(kind){
   }
   var today = iso(new Date());
   F = {kind:kind, step:'form', type:'Achat', compte:'PEA', sel:'', nom:'', ticker:'', tg:'', cat:'Action', devise:'EUR', date:today,
-    qty:'', prix:'', taux:'', frais:'', montant:'', dqty:'', err:''};
+    qty:'', prix:'', taux:'', frais:'', montant:'', dqty:'', net:'', err:''};
   if(prefs.filter === 'CTO') F.compte = 'CTO';
   var l = positionsDe(F.compte, kind === 'div');
   if(kind === 'div' && l[0]) pickTitre(l[0].ticker);
@@ -1476,11 +1478,13 @@ function tauxNorm(){
   if(ref && Math.abs(1 / v - ref) < Math.abs(v - ref)) return {v:1 / v, inv:true, brut:v};
   return {v:v};
 }
+function divRecu(){ return F && F.kind === 'div' && F.date && F.date <= iso(new Date()); }
 function calc(){
   var t = tauxNorm();
   if(F.kind === 'div'){
     var p = findPos(F.compte, F.ticker), q = num(F.dqty); if(!(q > 0)) q = p ? p.qty || 0 : 0;
     var rate = F.devise === 'EUR' ? 1 : (M.fx[F.devise] || NaN);
+    if(divRecu()) return {total: num(F.net), q:q, t:t, net:true};
     return {total: num(F.montant) * q * rate, q:q, t:t};
   }
   var base = num(F.qty) * num(F.prix) * t.v, fr = num(F.frais); if(!isFinite(fr)) fr = 0;
@@ -1528,10 +1532,16 @@ function renderForm(){
 
   var sym = SYM[F.devise] || F.devise;
   if(isDiv){
-    h += '<div class="two"><div><label class="lbl">Date de paiement</label>' + inp('date', F.date, '', 'date') + '</div>' +
-      '<div><label class="lbl">Montant par action (' + sym + ')</label>' + inp('montant', F.montant, '0,00', 'dec') + '</div></div>' +
-      '<label class="lbl">Quantité</label>' + inp('dqty', F.dqty, pos ? 'vide = ' + qty(pos.qty) + ' (détenue)' : 'quantité', 'dec') +
-      '<div class="hint">Montant brut par action, tel qu\'annoncé. Une date future = dividende à venir.</div>';
+    if(divRecu()){
+      h += '<div class="two"><div><label class="lbl">Date de paiement</label>' + inp('date', F.date, '', 'date') + '</div>' +
+        '<div><label class="lbl">Montant net reçu (€)</label>' + inp('net', F.net, '0,00', 'dec') + '</div></div>' +
+        '<div class="hint">Le montant crédité sur ton compte, tel qu\'affiché sur l\'avis de ton courtier (retenues déjà déduites).</div>';
+    } else {
+      h += '<div class="two"><div><label class="lbl">Date de paiement</label>' + inp('date', F.date, '', 'date') + '</div>' +
+        '<div><label class="lbl">Montant par action (' + sym + ')</label>' + inp('montant', F.montant, '0,00', 'dec') + '</div></div>' +
+        '<label class="lbl">Quantité</label>' + inp('dqty', F.dqty, pos ? 'vide = ' + qty(pos.qty) + ' (détenue)' : 'quantité', 'dec') +
+        '<div class="hint">Dividende à venir : montant brut par action annoncé, pour l\'estimation et le rappel dans l\'agenda. Une fois versé, ajoute le montant net reçu.</div>';
+    }
   } else {
     h += '<label class="lbl">Date de l\'ordre</label>' + inp('date', F.date, '', 'date') +
       '<div class="two"><div><label class="lbl">Quantité</label>' + inp('qty', F.qty, '0', 'dec') + '</div>' +
@@ -1540,7 +1550,7 @@ function renderForm(){
     h += '<label class="lbl">Frais totaux (€)</label>' + inp('frais', F.frais, '0,00', 'dec') +
       '<div class="hint">Commission + frais de change + TTF éventuelle, en euros.</div>';
   }
-  h += '<div class="preview"><span class="k">' + (isDiv ? 'Total estimé' : 'Montant total') + '</span><span class="v" id="f-prev">—</span></div>' +
+  h += '<div class="preview"><span class="k">' + (isDiv ? (divRecu() ? 'Montant reçu' : 'Total estimé') : 'Montant total') + '</span><span class="v" id="f-prev">—</span></div>' +
     '<div class="hint" id="f-prev-h"></div><div class="err" id="f-err">' + esc(F.err) + '</div>' +
     '<button class="btn" id="f-next">' + (cfg.demo ? 'Enregistrer (démo)' : 'Enregistrer') + '</button><button class="btn ghost" data-f-close>Annuler</button>';
   $('fbody').innerHTML = h;
@@ -1560,6 +1570,7 @@ function updPreview(){
   var ph = $('f-prev-h'), pos = findPos(F.compte, F.sel);
   if(ph){
     if(F.kind !== 'div' && F.type === 'Vente' && pos && num(F.qty) > (pos.qty || 0) + 1e-9){ ph.className = 'hint warn'; ph.textContent = 'Attention : tu ne détiens que ' + qty(pos.qty) + ' titres.'; }
+    else if(F.kind === 'div' && c.net){ ph.className = 'hint'; ph.textContent = ''; }
     else if(F.kind === 'div' && c.q && F.devise !== 'EUR'){ ph.className = 'hint'; ph.textContent = qty(c.q) + ' × ' + cur(num(F.montant), F.devise) + ', converti au taux du jour.'; }
     else { ph.className = 'hint'; ph.textContent = F.kind === 'div' ? '' : 'Compare ce montant avec ton avis d\'opéré.'; }
   }
@@ -1575,6 +1586,7 @@ function validate(){
   }
   if(!/^\d{4}-\d{2}-\d{2}$/.test(F.date)) return 'Indique une date.';
   if(F.kind === 'div'){
+    if(divRecu()) return num(F.net) > 0 ? '' : 'Indique le montant net reçu.';
     if(!(num(F.montant) > 0)) return 'Indique le montant par action.';
     if(F.dqty !== '' && !(num(F.dqty) > 0)) return 'Quantité invalide (ou laisse vide).';
     return '';
@@ -1587,7 +1599,8 @@ function validate(){
   return '';
 }
 function payload(){
-  if(F.kind === 'div') return {date:F.date, compte:F.compte, ticker:F.ticker, nom:F.nom, montant:num(F.montant), devise:F.devise, qty: F.dqty === '' ? '' : num(F.dqty)};
+  if(F.kind === 'div') return divRecu() ? {date:F.date, compte:F.compte, ticker:F.ticker, nom:F.nom, devise:F.devise, net:num(F.net)} :
+    {date:F.date, compte:F.compte, ticker:F.ticker, nom:F.nom, montant:num(F.montant), devise:F.devise, qty: F.dqty === '' ? '' : num(F.dqty)};
   var d = {date:F.date, compte:F.compte, type:F.type, ticker:F.ticker.trim().toUpperCase(), nom:F.nom.trim(), devise:F.devise,
     qty:num(F.qty), prix:num(F.prix), frais: F.frais === '' ? 0 : num(F.frais)};
   if(F.devise !== 'EUR') d.taux = +tauxNorm().v.toFixed(6);
@@ -1647,7 +1660,9 @@ $('fbody').addEventListener('click', function(e){
 $('fbody').addEventListener('keydown', function(e){ if(e.key === 'Enter' && e.target.id === 'f-pin'){ e.preventDefault(); $('f-send').click(); } });
 $('fbody').addEventListener('input', function(e){
   var n = e.target.getAttribute('data-f-in'); if(!n || !F) return;
+  var avant = divRecu();
   F[n] = e.target.value; if(n === 'ticker' || n === 'tg') e.target.value = F[n] = e.target.value.toUpperCase();
+  if(n === 'date' && F.kind === 'div' && divRecu() !== avant){ renderForm(); return; }
   updPreview();
 });
 $('fbody').addEventListener('change', function(e){
