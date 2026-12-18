@@ -511,6 +511,7 @@ button{cursor:pointer}
     <div id="s-auto"></div>
     <div class="err" id="s-err"></div>
     <button class="btn" id="s-save">Enregistrer et actualiser</button>
+    <button class="btn ghost" id="s-recap">Générer le récap maintenant</button>
     <button class="btn ghost" id="s-undo">Annuler la dernière saisie</button>
     <button class="btn ghost" id="s-close">Fermer</button>
     <button class="btn danger" id="s-reset">Se déconnecter</button>
@@ -547,7 +548,7 @@ button{cursor:pointer}
 <script>
 (function(){
 "use strict";
-var APP_VERSION = '2.4';
+var APP_VERSION = '2.5';
 
 // ------------------------------------------------------------------ stockage
 var LS = {
@@ -1403,6 +1404,7 @@ var ERR = {
   occupe: 'Le script est occupé, réessaie dans quelques secondes.',
   rien: 'Il n\'y a aucune saisie à annuler.',
   modifie: 'La ligne a été modifiée dans le Sheets depuis : annulation impossible, corrige-la directement dans le Sheets.',
+  pas_de_gemini: 'Aucune clé Gemini : dans le Sheets, menu 📱 Mon app > Automatisations > Définir ma clé Gemini.',
   requete: 'Requête invalide.', action: 'Action inconnue : le script n\'est peut-être pas à jour.'
 };
 var CHAMPS = {compte:'le compte', type:'le type', ticker:'le ticker', devise:'la devise', date:'la date', quantite:'la quantité',
@@ -1428,6 +1430,7 @@ function errText(j){
   if(j.error === 'code') return 'Code incorrect' + (isN(j.restants) ? ' (' + j.restants + ' essai' + (j.restants > 1 ? 's' : '') + ' restant' + (j.restants > 1 ? 's' : '') + ')' : '') + '.';
   if(j.error === 'champ') return 'Vérifie ' + (CHAMPS[j.champ] || j.champ) + '.';
   if(j.error === 'script') return 'Erreur du script : ' + (j.message || '');
+  if(j.error === 'gemini') return 'Gemini n\'a pas pu répondre : ' + (j.message || '') + '. Une seule requête a été envoyée : réessaie un peu plus tard.';
   return ERR[j.error] || ('Erreur : ' + j.error);
 }
 
@@ -1654,6 +1657,21 @@ $('fbody').addEventListener('change', function(e){
 });
 $('fab').onclick = function(){ openForm(prefs.tab === 'div' ? 'div' : 'tx'); };
 $('s-undo').onclick = function(){ closeSheet(); doUndo(); };
+// récap à la demande : une seule requête à Gemini par appui
+function doRecap(){
+  var go = function(pin){
+    closeF(); snack('Récap en préparation… (jusqu\'à une minute)');
+    clearTimeout(snackT); $('snack').classList.add('show');
+    post('recap', {}, pin).then(function(j){
+      if(j.ok){ if(pin) rememberPin(pin); snack(j.demo ? 'Démo : rien n\'est généré' : (j.resume || 'Récap généré')); if(!j.demo){ recapOpen = false; load(true); } }
+      else if(j.error === 'code' || j.error === 'bloque'){ PIN = null; $('snack').classList.remove('show'); askPin('Générer le récap du soir', go, errText(j)); }
+      else { $('snack').classList.remove('show'); askInfo(errText(j)); }
+    }).catch(function(){ snack('Connexion impossible : réessaie dans un instant.'); });
+  };
+  if(cfg.demo || PIN) go(PIN); else askPin('Générer le récap du soir (une requête à Gemini)', go, '');
+}
+function askInfo(t){ F = {kind:'info', step:'info'}; $('fbody').innerHTML = '<h2>Récap du soir</h2><div class="help" style="font-size:15px">' + esc(t) + '</div><button class="btn ghost" data-f-close>Fermer</button>'; showF(); }
+$('s-recap').onclick = function(){ closeSheet(); doRecap(); };
 
 // ------------------------------------------------------------------ résultats (earnings)
 var MOIS_C = ['Janv.','Févr.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.','Oct.','Nov.','Déc.'];
