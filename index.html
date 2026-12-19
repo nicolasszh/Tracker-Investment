@@ -134,6 +134,12 @@ button{cursor:pointer}
   grid-template-columns:1fr 1fr;gap:8px 16px;font-size:13px}
 .open > .det{display:grid}
 .det .k{color:var(--muted)} .det .x{font-weight:600;text-align:right}
+.det .gf{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;padding:11px 14px;border-radius:12px;
+  background:var(--flatbg);color:var(--text);text-decoration:none;font-weight:600;font-size:14.5px}
+.det .gf:hover{background:var(--hover)}
+.det .gf svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.det .gf svg.ext{width:14px;height:14px;opacity:.6}
+.tbl tr.detail .det .gf{justify-self:start;margin-top:4px}
 .sold-toggle{width:100%;border:0;background:transparent;padding:14px 4px;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:14px}
 .sold-toggle svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;transition:transform .2s}
 .sold-toggle.open svg{transform:rotate(180deg)}
@@ -548,7 +554,7 @@ button{cursor:pointer}
 <script>
 (function(){
 "use strict";
-var APP_VERSION = '2.6';
+var APP_VERSION = '2.7';
 
 // ------------------------------------------------------------------ stockage
 var LS = {
@@ -931,7 +937,15 @@ function details(it){
        ['Plus-value réalisée', seur(it.realized), cls(it.realized)], [it.devise !== 'EUR' ? 'Taux ' + it.devise + ' → €' : 'Devise', it.devise !== 'EUR' && isN(it.taux) ? fNum.format(it.taux) : 'EUR'],
        ['Source du cours', it.source === 'auto' ? 'Google (' + esc(it.tickerGoogle) + ')' : it.source === 'dernier' ? 'Dernier cours connu' + (it.coursDate ? ' (Google ' + ago(Date.parse(it.coursDate)) + ')' : '') : 'Saisie manuelle'],
        [it.source === 'manuel' ? 'Cours saisi' : 'Dernier cours connu', cur(it.coursManuel, it.devise)]];
-  return rows.map(function(r){ return '<div class="k">' + r[0] + '</div><div class="x' + (r[2] ? ' ' + r[2] : '') + '">' + r[1] + '</div>'; }).join('');
+  return rows.map(function(r){ return '<div class="k">' + r[0] + '</div><div class="x' + (r[2] ? ' ' + r[2] : '') + '">' + r[1] + '</div>'; }).join('') + gfLink(it);
+}
+/** Lien vers la page du titre sur Google Finance (ouvre l'app Google Finance si elle est installée). */
+function gfLink(it){
+  var tg = String(it.tickerGoogle || '').toUpperCase(), m = tg.match(/^([A-Z]+):([A-Z0-9.\-]+)$/);
+  if(it.kind === 'av' || !m) return '';
+  return '<a class="gf" href="https://www.google.com/finance/quote/' + encodeURIComponent(m[2]) + ':' + encodeURIComponent(m[1]) + '" target="_blank" rel="noopener noreferrer">' +
+    '<svg viewBox="0 0 24 24"><path d="M4 17l5-5 4 3 7-7"/><path d="M14 8h6v6"/></svg>Ouvrir dans Google Finance' +
+    '<svg class="ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>';
 }
 function soldCard(it){
   var base = (it.investi || 0) - it.cost;
@@ -1235,6 +1249,7 @@ document.querySelectorAll('.nav, .side').forEach(function(n){
   n.addEventListener('click', function(e){ var b = e.target.closest('[data-tab]'); if(b) goTab(b.dataset.tab); });
 });
 $('v-pos').addEventListener('click', function(e){
+  if(e.target.closest('a.gf')){ e.stopPropagation(); return; }   // le lien s'ouvre sans replier la carte
   var ch = e.target.closest('.chrono');
   if(ch){ e.stopPropagation(); if(HOVER) openEarn(ch.dataset.k); else if(tipFor === ch) hideTip(); else showTip(ch); return; }
   var f = e.target.closest('[data-f]'); if(f){ prefs.filter = f.dataset.f; savePrefs(); render(); return; }
